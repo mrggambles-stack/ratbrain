@@ -85,7 +85,9 @@ function allowedWords(value){
 function allowedTopic(value){
   const words=value.normalize('NFKC').replace(/[_/-]/g,' ')
   if(!allowedWords(words))return false
-  if(/\b(?:news\w*|current events|breaking|obituar\w*|politic\w*|election\w*|protest\w*|controvers\w*|war\w*|conflicts?|battle\w*|invasion\w*|military|weapons?|guns?|bomb\w*|shoot\w*|attack\w*|assassinat\w*|kill\w*|deaths?|dead\w*|fatal\w*|casualties|victims?|violence|violent|crim\w*|criminal\w*|hate|extremis\w*|execution\w*|tortur\w*|hostage\w*|kidnap\w*|holocaust|hitler|traged\w*|disaster\w*|accident\w*|crash\w*|earthquake\w*|wildfire\w*|tsunami\w*|hurricane\w*|famine\w*|pandemic\w*)\b/i.test(words))return false
+  if(/\b(?:news\w*|current events|breaking|obituar\w*|politic\w*|election\w*|protest\w*|controvers\w*|wars?|warfare|conflicts?|battle\w*|invasion\w*|military|weapons?|guns?|bomb\w*|shoot\w*|attack\w*)\b/i.test(words))return false
+  if(/\b(?:assassinat\w*|kill\w*|deaths?|dead\w*|fatal\w*|casualties|victims?|violence|violent|crim\w*|hate|extremis\w*|execution\w*|tortur\w*|hostage\w*|kidnap\w*|holocaust|hitler)\b/i.test(words))return false
+  if(/\b(?:traged\w*|disaster\w*|accident\w*|crash\w*|earthquake\w*|wildfire\w*|tsunami\w*|hurricane\w*|famine\w*|pandemic\w*)\b/i.test(words))return false
   return !/\b(?:sex\w*|erotic\w*|nude\w*|fetish\w*|hentai\w*|adult\w*|gore|abus\w*|harass\w*|racis\w*|drug\w*|buy|sell|trade|crypto\w*|deposit\w*|money|disambiguation|redirect\w*|downloads?|sign in|log in)\b/i.test(words)
 }
 
@@ -134,7 +136,7 @@ function linkedPage(parent,href){
   }else{
     if(!/^\/(?:[a-z0-9]+(?:-[a-z0-9]+)*\/){2,4}$/.test(path))return
     const parts=path.slice(1,-1).split('/')
-    if(!nasaSections.has(parts[0])||parts.some(p=>/^(?:wp|api|feed|rss|search|tag|category|user|author|admin|login|logout|comment|page|embed|attachment|uploads?|media|files?)(?:-|$)/.test(p)))return
+    if(!nasaSections.has(parts[0])||parts.some(p=>/^(?:wp|api|feed|rss|search|tags?|category|users?|authors?|admin|login|logout|comments?|page|embed|attachments?|uploads?|media|files?|archives?|sitemap|index|forms?|account)(?:-|$)/.test(p)))return
     title=parts.at(-1).replaceAll('-',' ').replace(/\b[a-z]/g,c=>c.toUpperCase())
   }
   if(title.length>36||!/[a-zA-Z]/.test(title)||!allowedTopic(path)||new URL(url).href!==url)return
@@ -233,6 +235,9 @@ export function readingList(parser,signal,{offline=false}={}){
   read.lookup=lookup
   // A cached article still opens during a publisher pause, even when a
   // refresh is due. Only the reader decides whether to issue a request.
-  read.available=page=>!backoff.has(page.source)||backoff.get(page.source)<=Date.now()||cache.has(page.url)
+  read.available=page=>{
+    const entry=lookup(page.url)
+    return Boolean(entry)&&(!backoff.has(entry.source)||backoff.get(entry.source)<=Date.now()||cache.has(entry.url))
+  }
   return read
 }
