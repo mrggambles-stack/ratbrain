@@ -89,6 +89,10 @@ export default {
     if(path.startsWith('/api/')||path==='/run.json')return new Response(null,{status:404})
     const asset=await env.ASSETS.fetch(req)
     const out=new Response(asset.body,asset)
+    // Serve the reviewed HTML unchanged. The observer only permits first-party scripts.
+    if(out.headers.get('Content-Type')?.startsWith('text/html')){
+      out.headers.set('Cache-Control','public, no-transform, max-age=0, must-revalidate')
+    }
     out.headers.set('Content-Security-Policy',"default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; connect-src 'self' wss://"+url.host+"; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'")
     out.headers.set('X-Content-Type-Options','nosniff')
     out.headers.set('Referrer-Policy','no-referrer')

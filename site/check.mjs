@@ -37,6 +37,8 @@ try{
  page.on('websocket',s=>{ws=true;s.on('socketerror',e=>errors.push(String(e)))})
  await page.goto(origin,{waitUntil:'domcontentloaded'})
  assert.equal(page.url(),metadata.website)
+ assert.ok(await page.evaluate(()=>[...document.scripts].every(s=>s.src&&new URL(s.src).origin===location.origin)),
+   'Unexpected script in the public observer')
  assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'),metadata.website)
  assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'),metadata.website)
  assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'),metadata.image)
