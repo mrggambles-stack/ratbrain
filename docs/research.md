@@ -1,6 +1,6 @@
 # How a rat moves a cursor
 
-[Watch Ratbrain](https://ratbrain.mrggambles.workers.dev/) · [Inspect a run](run.json) · [Read the controller](../simulation/rat.py) · [Model credits](../simulation/NOTICE.md)
+[Watch Ratbrain](https://ratbrain.dev/) · [Inspect a run](run.json) · [Read the controller](../simulation/rat.py) · [Model credits](../simulation/NOTICE.md)
 
 **What would happen if a one-second pose counted as a mouse click?** In a published experiment, a virtual rat learned to walk up to a target, rear onto its hind legs and hold its head there. Ratbrain puts a browser control at the other end of that movement.
 

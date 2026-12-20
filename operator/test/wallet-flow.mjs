@@ -8,6 +8,7 @@ import { Launch } from '../flow.mjs'
 import { consumeApproval,serve } from '../server.mjs'
 import { fakeConnection } from '../../issuer/test/network.mjs'
 import { verifyRun } from '../../tools/verify.mjs'
+import { metadata, uri } from '../../site/details.mjs'
 const {Keypair,VersionedTransaction}=createRequire(new URL('../../issuer/package.json',import.meta.url))('@solana/web3.js')
 const wallet=Keypair.generate(),address=wallet.publicKey.toBase58()
 const folder=mkdtempSync(join(tmpdir(),'ratbrain-test-'))
@@ -37,6 +38,16 @@ try{
   await page.exposeFunction('signInTest',bytes=>{
     const tx=VersionedTransaction.deserialize(Uint8Array.from(bytes))
     assert.equal(desk.state.phase,'review')
+    assert.equal(desk.state.review.uri,uri)
+    assert.equal(tx.message.compiledInstructions.length,1)
+    const data=Buffer.from(tx.message.compiledInstructions[0].data)
+    let offset=8
+    for(const value of [metadata.name,metadata.symbol,uri]){
+      const length=data.readUInt32LE(offset)
+      offset+=4
+      assert.equal(data.toString('utf8',offset,offset+length),value)
+      offset+=length
+    }
     assert.equal(frame.clicks,5)
     assert.equal(sends,0)
     signs++
@@ -55,6 +66,9 @@ try{
     addEventListener('wallet-standard:app-ready',event=>event.detail.register(wallet))
   },{address,bytes:[...wallet.publicKey.toBytes()]})
   await page.goto(app.origin)
+  await page.locator('#watch[href]').waitFor()
+  assert.equal(await page.locator('#watch').getAttribute('href'),metadata.website)
+  assert.equal(await page.locator('#uri').getAttribute('href'),uri)
   await page.getByRole('button',{name:'Connect wallet'}).click()
   await page.getByRole('button',{name:'Local test wallet'}).click()
   await page.getByText('Wallet connected',{exact:true}).waitFor()

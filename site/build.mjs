@@ -2,13 +2,17 @@ import { build } from 'esbuild'
 import { mkdirSync,writeFileSync,readFileSync,copyFileSync,cpSync,readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join,extname } from 'node:path'
-import { metadata,repo,origin } from './details.mjs'
+import { metadata,repo } from './details.mjs'
 const out='site/dist'
 mkdirSync(out,{recursive:true})
 const html=readFileSync('public/index.html','utf8')
   .replace('<html lang="en">','<html lang="en" data-spectator data-theme="dark">')
   .replace(/  <script type="importmap".*<\/script>/,'')
-  .replace('  <title>', '  <meta property="og:title" content="Ratbrain | A rat at the controls">\n  <meta property="og:image" content="'+origin+'/artwork.png">\n  <title>')
+  .replace('  <title>', `  <link rel="canonical" href="${metadata.website}">
+  <meta property="og:url" content="${metadata.website}">
+  <meta property="og:title" content="Ratbrain | A rat at the controls">
+  <meta property="og:image" content="${metadata.image}">
+  <title>`)
   .replace('Watch a simulated rat steer a cursor through an offline Solana launch rehearsal. Inspect the movements and download the evidence.', 'Watch a virtual rat move a cursor, explore the web and earn a click. See its movement networks at work.')
   .replaceAll('href="/source.zip"','href="'+repo+'" target="_blank" rel="noopener noreferrer"')
   .replaceAll(' download>','>').replace('Download source code as ZIP','View source code on GitHub').replace('Download source','View on GitHub')

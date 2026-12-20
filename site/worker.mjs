@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers'
+import { origin as publicOrigin } from './details.mjs'
 
 // Hibernating audience sockets. The only writer is the local event publisher.
 // There is no path from a spectator to the operator, browser or Solana.
@@ -73,6 +74,10 @@ export default {
     const url=new URL(req.url)
     const path=url.pathname
     if(req.method!=='GET'&&req.method!=='HEAD')return new Response('Read only',{status:405})
+    // Older shared page links should open the canonical site. Leave existing streams and assets intact.
+    if((path==='/'||path==='/index.html')&&url.hostname.endsWith('.workers.dev')&&url.origin!==publicOrigin){
+      return Response.redirect(publicOrigin+'/'+url.search,308)
+    }
     if(path==='/stream'||path==='/publish'){
       if(path==='/publish'){
         if(!env.PUBLISH || req.headers.get('authorization')!=='Bearer '+env.PUBLISH)return new Response('Forbidden',{status:403})

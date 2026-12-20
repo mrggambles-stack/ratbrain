@@ -9,7 +9,10 @@ import { mkdir } from 'node:fs/promises'
 await mkdir('.work',{recursive:true})
 const api=await fetch(origin+'/ratbrain.json')
 assert.equal(api.status,200,'Unavailable metadata')
+assert.equal(api.url,origin+'/ratbrain.json')
 assert.deepEqual(await api.json(),metadata)
+assert.equal(metadata.website,origin+'/')
+assert.equal(metadata.image,origin+'/artwork.png')
 assert.ok(Buffer.from(await (await fetch(metadata.image)).arrayBuffer()).equals(readFileSync('site/artwork.png')))
 for(const [route,status] of [['/api/state',404],['/publish',403],['/api/signed',404],['/run.json',404],['/.operator/publisher',404]]){
   const r=await fetch(origin+route)
@@ -33,6 +36,10 @@ try{
  let ws=false
  page.on('websocket',s=>{ws=true;s.on('socketerror',e=>errors.push(String(e)))})
  await page.goto(origin,{waitUntil:'domcontentloaded'})
+ assert.equal(page.url(),metadata.website)
+ assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'),metadata.website)
+ assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'),metadata.website)
+ assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'),metadata.image)
  await page.locator('#choose-replay').click()
  await page.locator('#mode').getByText('Replay',{exact:true}).waitFor({timeout:20000})
  await page.waitForTimeout(1800)

@@ -1,6 +1,6 @@
 # Ratbrain project notes
 
-The local `main` branch tracks the [public GitHub repository](https://github.com/mrggambles-stack/ratbrain). The [public site](https://ratbrain.mrggambles.workers.dev/) is read-only. Publishing the site and code does not authorize creating a token.
+The local `main` branch tracks the [public GitHub repository](https://github.com/mrggambles-stack/ratbrain). The [public site](https://ratbrain.dev/) is read-only. Publishing the site and code does not authorize creating a token.
 
 ## Open and inspect
 
@@ -11,6 +11,8 @@ The local `main` branch tracks the [public GitHub repository](https://github.com
 - The local [Solana fixture](../solana/README.md) includes inert accounts and a deliberately invalid metadata URL. It is unsuitable for submission.
 
 ## Operator workflow
+
+The operator uses [ratbrain.dev](https://ratbrain.dev/), including [token metadata](https://ratbrain.dev/ratbrain.json) and [artwork](https://ratbrain.dev/artwork.png). After starting the desk, run `node operator/check.mjs --desk` on the host. This reads the local state, checks for existing launch records, compares the desk and public metadata with the checkout, and checks the Solana network and Pump program. It does not request a signature or build a transaction. The live cost and wallet compatibility still require a separate wallet review.
 
 The local desk can submit a real creation transaction. Use **Open Launch Desk.cmd** on the configured PC. The HTTP service binds to loopback on port 4740. Connecting a compatible Solana wallet supplies its public address. There is no HTTP action to authorize the launch. Keep the local authorization command, broadcast credential, run journal and signing session off the public site.
 
@@ -32,6 +34,8 @@ See [Pump coin creation](https://github.com/pump-fun/pump-public-docs/blob/main/
 
 ## Verification on Windows
 
-The control and offline instruction tests passed. Chrome completed the normal and rearranged layouts with six clicks in each. The verifier rejected a changed trace. Physics replay reproduced all 2,124 observations for each included recording. The browser checks covered keyboard controls, small and large viewports, downloads and the end-to-end form. Mobile checks used Chrome viewport emulation. No physical phone or live blockchain was used.
+The control and offline instruction tests passed. Chrome completed the normal and rearranged layouts with six clicks in each. The verifier rejected a changed trace. Physics replay reproduced all 2,124 observations in each form recording and all 276 in the first link. The browser checks covered keyboard controls, small and large viewports, downloads and the end-to-end form. Mobile checks used Chrome viewport emulation.
+
+On 20 December 2026 the wallet rehearsal checked the displayed links and decoded the name, symbol and metadata URI from the unsigned instruction. The test also cancelled a review and recovered from a simulated lost acknowledgment without a duplicate submission. A separate local LiteSVM check used public program and account data from Solana slot 483879539 and a disposable test payer. The unsigned simulation produced Token-2022 metadata for Ratbrain, RATBRAIN and `https://ratbrain.dev/ratbrain.json`. Its simulated debit was 7,860,880 lamports. Repeat the live cost check with the connected creator before signing. No wallet authorization or transaction submission took place on mainnet.
 
 For any change to the model, calibration, target bounds or action sequence, rerun the complete browser test and verify fresh exported logs. Keep existing evidence tied to its exact model and code version. Check the contents of the source download before any future publication.

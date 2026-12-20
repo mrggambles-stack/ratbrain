@@ -1,4 +1,4 @@
-export const origin='https://ratbrain.mrggambles.workers.dev'
+export const origin='https://ratbrain.dev'
 export const metadata={
   name:'Ratbrain',symbol:'RATBRAIN',description:'A virtual rat at the controls.',
   image:origin+'/artwork.png',website:origin+'/',showName:true

@@ -2,7 +2,7 @@
 
 We gave a virtual rat a browser. Its head is the mouse.
 
-[Watch it explore](https://ratbrain.mrggambles.workers.dev/) · [Run it locally](#running-it) · [Check a click](#check-it-yourself) · [Read the research](docs/research.md)
+[Watch it explore](https://ratbrain.dev/) · [Run it locally](#running-it) · [Check a click](#check-it-yourself) · [Read the research](docs/research.md)
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/experiment.png">
@@ -19,7 +19,7 @@ The same movement runs a second experiment. Can the rat work through six control
 
 ## Where the rat is now
 
-Open [the observer](https://ratbrain.mrggambles.workers.dev/) and choose **Explore**. All viewers watch the same session. You can open the source article in your own tab, freeze the network readings or download the latest reach. None of those actions steer the rat.
+Open [the observer](https://ratbrain.dev/) and choose **Explore**. All viewers watch the same session. You can open the source article in your own tab, freeze the network readings or download the latest reach. None of those actions steer the rat.
 
 | View | What you’re watching | What you can inspect |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # The read-only audience
 
-The [site](https://ratbrain.mrggambles.workers.dev/) has no wallet component and no command channel. It serves a recording even when the local machine is offline. A recording is always marked as such.
+The [site](https://ratbrain.dev/) has no wallet component and no command channel. It serves a recording even when the local machine is offline. A recording is always marked as such.
 
 ## Components
 
@@ -21,6 +21,8 @@ The two feeds use different Durable Object instances. A source connection needs 
 - `node site/check.mjs` checks metadata, publication authentication, isolation, replay and export. With `CHECK_EXPLORE=1` it also checks the live article. Run these checks when the launch desk is idle. `node operator/check.mjs` reads the network identity and Pump program status without preparing a transaction.
 
 ## Boundaries
+
+The canonical website, artwork and metadata links come from [details.mjs](details.mjs). Deploy both Worker modules, `worker.mjs` and its import `details.mjs`, alongside the assets. Existing links to the old Worker homepage redirect to the custom domain. Restart an idle desk and the explorer after changing the domain so both processes load the updated links.
 
 Keep the host, image and metadata stable once a transaction has been approved. Public images and text are served from the project website. They are not content-addressed. The metadata and artwork are compared to the local copies both before review and before release. If they differ, execution stops.
 
