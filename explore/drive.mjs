@@ -3,13 +3,21 @@ import { catalog, sourceFor } from './sources.mjs'
 const clamp=n=>Math.min(1,Math.max(0,n))
 const round=n=>Math.round(n*10000)/10000
 const retrySeconds=30*60
+// Session-only history for the selector. The reader separately determines
+// which destinations are still reachable, regardless of past visits.
+function remember(history,url,value){
+  history.delete(url)
+  history.set(url,value)
+  if(history.size>4096)history.delete(history.keys().next().value)
+}
 
 // A selector outside the frozen movement model. It gets no wallet information,
 // semantic model, article prose or arbitrary destinations.
 export class Drive {
-  constructor(random=Math.random,available=()=>true){
+  constructor(random=Math.random,available=()=>true,lookup=sourceFor){
     this.random=random
     this.available=available
+    this.lookup=lookup
     this.familiar=new Map()
     this.retryAt=new Map()
     this.elapsed=0
@@ -43,15 +51,15 @@ export class Drive {
     this.depth=0
     this.lastFailed=''
     if(article.offline){
-      this.retryAt.set(article.url,this.elapsed+retrySeconds)
+      remember(this.retryAt,article.url,this.elapsed+retrySeconds)
       this.novelty=0
       this.pay(-.60)
       return
     }
-    this.lastGood=sourceFor(article.url)
+    this.lastGood=this.lookup(article.url)
     this.retryAt.delete(article.url)
     this.novelty=this.noveltyOf(article.url)
-    this.familiar.set(article.url,(this.familiar.get(article.url)||0)+1)
+    remember(this.familiar,article.url,(this.familiar.get(article.url)||0)+1)
     this.visits++
     this.pay(initial?0:this.novelty)
   }
@@ -73,9 +81,9 @@ export class Drive {
     // article from another source lets the rat leave a site or a dead end.
     const picks=[],seen=new Set([article.url])
     const usable=catalog.filter(p=>!seen.has(p.url)&&this.ready(p))
-    const related=article.related.map(sourceFor).filter(p=>p&&this.ready(p))
+    const related=article.related.map(this.lookup).filter(p=>p&&this.ready(p))
     for(let i=0;i<3;i++){
-      if(i===0&&article.offline&&this.lastGood&&!seen.has(this.lastGood.url)){
+      if(i===0&&article.offline&&this.lastGood&&!seen.has(this.lastGood.url)&&this.lookup(this.lastGood.url)){
         picks.push({...this.lastGood,kind:'discover',id:'go0'})
         seen.add(this.lastGood.url)
         continue

@@ -13,7 +13,7 @@ We gave a virtual rat a browser. Its head is the mouse.
 
 The first page is [Rat](https://en.wikipedia.org/wiki/Rat). The reader highlights a control. The rat walks toward a point in space, stands up and holds. If the control is **Scroll down**, a few more lines of the article come into view. If it’s a link, another page opens. One click on a reading-list suggestion could take it from rodents to one of Saturn’s moons on NASA Science.
 
-We supply the reading list. A small program weighs the next three destinations against another scroll. A trained movement controller has to get the rat to the chosen target. **The page can stay exactly where it is if the rat misses.**
+Each article supplies new links. We supply a starting list and a small program that weighs the next three destinations against another scroll. A trained movement controller has to get the rat to the chosen target. **The page can stay exactly where it is if the rat misses.**
 
 The same movement runs a second experiment. Can the rat work through six controls on a Solana creation form? We shuffled the fields to find out what mattered when a click failed. [The miss followed the fourth row](#the-fourth-row).
 
@@ -49,7 +49,15 @@ These are incentives we designed. They change the next choice without changing t
 
 ### How much of the web is open?
 
-The [reader](explore/README.md) can request **1,345 public pages** from its [catalog](explore/atlas.mjs), with 884 Wikipedia entries and 461 NASA Science entries. Availability depends on the publishers. The reader keeps up to two eligible links from the current article and fills the remaining slots with suggestions. A diagonal arrow marks a suggestion. When both publishers are available, a cross-site suggestion lets the rat switch between them.
+The [reader](explore/README.md) starts with **1,345 suggestions** in its [catalog](explore/atlas.mjs), including 884 Wikipedia entries and 461 NASA Science entries. It can leave that list by following real links it finds along the way. A new article can in turn introduce its own links. Browsing stays on those two publishers.
+
+Watch the arrows on the right of the screen. A straight arrow leads to a page linked from the current article. A diagonal arrow marks a suggestion. The reader keeps up to two eligible article links, then fills the remaining slots with suggestions. When both publishers are available, a cross-site suggestion lets the rat switch between them.
+
+### One link you can check
+
+In [this run](docs/first-link.json) the rat went from [Rat](https://en.wikipedia.org/wiki/Rat) to [Rattus](https://en.wikipedia.org/wiki/Rattus). The starting article supplied that link. Rattus was outside the starter catalog.
+
+We fixed the random draws for this test so the first target would be the link. The model still had to reach it. The full movement took 276 samples. The last **103 consecutive samples** landed inside the target, and Chrome registered a trusted click at **(347, 88)**. We ran the physics again from the saved goal and reproduced all 276 skull positions. You can [repeat the check](#check-it-yourself). The recording lets you verify the movement and input consistency. It cannot guarantee what Wikipedia will serve tomorrow.
 
 A separate [HTTPS client](explore/sources.mjs) fetches pages. Chrome runs offline in a disposable profile and displays a simplified view of the text. It receives real pointer, click and wheel events. It gets no keyboard, personal cookies, wallet extensions, downloads or forms. Visitors cannot supply destinations.
 
@@ -116,9 +124,10 @@ Each recording contains 2,124 head positions over 21.24 simulated seconds, seven
 
 ## Check it yourself
 
-From the repository root, inspect the two published rehearsals with Node.js. These checks need no wallet or API key.
+From the repository root, inspect the recorded link and both rehearsals with Node.js. These checks need no wallet or API key.
 
 ```sh
+node tools/verify.mjs docs/first-link.json
 node tools/verify.mjs docs/run.json
 node tools/verify.mjs docs/shuffled.json
 node docs/compare.mjs
@@ -137,6 +146,7 @@ For a live exploration sample, open **Proof → Export run** after the first com
 After [installing the runtime](#running-it), rerun the physics from the recorded goals instead of trusting the stored positions.
 
 ```powershell
+.venv\Scripts\python.exe tools/replay.py docs/first-link.json
 .venv\Scripts\python.exe tools/replay.py docs/run.json
 .venv\Scripts\python.exe tools/replay.py docs/shuffled.json
 ```

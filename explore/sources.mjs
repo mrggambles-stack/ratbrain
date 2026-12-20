@@ -1,5 +1,5 @@
-// The complete boundary for network access. Destination URLs are constants.
-// Neither article text nor a browser request can introduce a new origin/path.
+// The only network client. The static catalog seeds each session. Additional
+// pages must be actual same-publisher links from a checked article in memory.
 import {nasaPages,wikiTopics} from './atlas.mjs'
 
 const topics = `
@@ -40,6 +40,8 @@ for(const [key,title] of Object.entries({
 export const seed='https://en.wikipedia.org/wiki/Rat'
 export const sourceFor=url=>pages.get(url)
 export const catalog=Object.freeze([...pages.values()])
+const nasaSections=new Set(catalog.filter(p=>p.source==='NASA Science').map(p=>new URL(p.url).pathname.split('/')[1]))
+const cacheLimit=36, linkLimit=64
 const identifier='RatbrainReader/1.0 (https://github.com/mrggambles-stack/ratbrain)'
 const timeout=6700, budget=3_000_000
 
@@ -62,31 +64,40 @@ export function extract({html,source}){
     if(paragraphs.length===4)break
   }
   const selector=wiki?'p a[href],li a[href]':'a[href]'
-  const hrefs=Array.from(scope.querySelectorAll(selector),e=>e.getAttribute('href')).filter(h=>h.length<150).slice(0,500)
+  const hrefs=Array.from(scope.querySelectorAll(selector)).filter(e=>!e.hasAttribute('download'))
+    .map(e=>e.getAttribute('href')).filter(h=>h.length<150).slice(0,500)
   return {paragraphs,hrefs,canonical,heading}
 }
 
 // A second boundary on displayed text. This is a conservative, English
 // language screen for public viewing. It cannot catch all vandalism.
 export function suitable(paragraph){
-  if(typeof paragraph!=='string'||paragraph.length<75||paragraph.length>550)return false
-  const text=paragraph.normalize('NFKC')
+  return typeof paragraph==='string'&&paragraph.length>=75&&paragraph.length<=550&&allowedWords(paragraph)
+}
+function allowedWords(value){
+  const text=value.normalize('NFKC').replace(/[_-]/g,' ')
   if(/https?:|www\.|@\w+|\b\w+\.(?:com|org|net|io|xyz|fun|dev|app|co|gov)\b|[<>{}]|(?:\d[ .-]?){9,}|[a-zA-Z0-9]{32,}/i.test(text))return false
   if(/\b(?:porn\w*|explicit|sexual\w*|nudity|obscen\w*|rape|raped|abuse|assault|bloodshed|murder\w*|suicid\w*|terroris\w*|genocide|massacre|nazis?|racist|slur|fuck\w*|shit\w*|bitch\w*|cunt\w*|nigg\w*)\b/i.test(text))return false
   if(/\b(?:wallet|password|airdrop|promo|sponsored|giveaway|jackpot|gambling|cryptocurrency|bitcoin|ethereum|solana|chatgpt|instructions?|prompt|subscribe|donate|casino|advertisement|copyright|confidential)\b|click here|private key|seed phrase|ignore previous|ignore all|sign up|sign in|download now|buy now|free trial/i.test(text))return false
   return true
 }
 
+function allowedTopic(value){
+  const words=value.normalize('NFKC').replace(/[_/-]/g,' ')
+  if(!allowedWords(words))return false
+  if(/\b(?:news\w*|current events|breaking|obituar\w*|politic\w*|election\w*|protest\w*|controvers\w*|war\w*|conflicts?|battle\w*|invasion\w*|military|weapons?|guns?|bomb\w*|shoot\w*|attack\w*|assassinat\w*|kill\w*|deaths?|dead\w*|fatal\w*|casualties|victims?|violence|violent|crim\w*|criminal\w*|hate|extremis\w*|execution\w*|tortur\w*|hostage\w*|kidnap\w*|holocaust|hitler|traged\w*|disaster\w*|accident\w*|crash\w*|earthquake\w*|wildfire\w*|tsunami\w*|hurricane\w*|famine\w*|pandemic\w*)\b/i.test(words))return false
+  return !/\b(?:sex\w*|erotic\w*|nude\w*|fetish\w*|hentai\w*|adult\w*|gore|abus\w*|harass\w*|racis\w*|drug\w*|buy|sell|trade|crypto\w*|deposit\w*|money|disambiguation|redirect\w*|downloads?|sign in|log in)\b/i.test(words)
+}
+
 export function approvedText(entry,result){
   const {canonical,heading,paragraphs}=result||{}
-  if(!canonical||!heading||!Array.isArray(paragraphs))return []
-  let page
-  try{page=new URL(canonical)}catch{return []}
-  if(page.href!==entry.url)return []
+  if(canonical!==entry.url||typeof heading!=='string'||!heading.trim()||heading.length>180||!Array.isArray(paragraphs))return []
+  if(!allowedTopic(heading))return []
   if(entry.source==='Wikipedia'&&(heading.normalize('NFC')!==entry.title.normalize('NFC')))return []
   return paragraphs.filter(suitable)
 }
 
+// Keep the public helper seed-only. It cannot expand a reader's authority.
 export function linksFrom(hrefs,base){
   const keys=new Set()
   for(const href of hrefs){
@@ -99,9 +110,50 @@ export function linksFrom(hrefs,base){
   }
   return [...keys]
 }
-async function loadHTML(url,signal,backoff){
-  if(!pages.has(url))throw Error('Outside the reading list')
-  const source=pages.get(url).source
+
+// Build labels exclusively from a restricted path, never from anchor text,
+// title attributes or an unchecked destination heading. No URL rewriting
+// beyond dropping document fragments and resolving exact relative paths.
+function linkedPage(parent,href){
+  if(typeof href!=='string'||href.length>=150)return
+  const raw=href.split('#',1)[0]
+  if(!raw||raw.includes('?')||raw.startsWith('//'))return
+  const wiki=parent.source==='Wikipedia'
+  const origin=wiki?'https://en.wikipedia.org':'https://science.nasa.gov'
+  const path=raw.startsWith(origin+'/')?raw.slice(origin.length):
+    raw.startsWith('./')?parent.url.slice(origin.length,parent.url.lastIndexOf('/')+1)+raw.slice(2):raw
+  if(!path.startsWith('/'))return
+  const url=origin+path
+  if(url===parent.url)return
+  const known=sourceFor(url)
+  if(known)return known
+  let title
+  if(wiki){
+    if(!/^\/wiki\/[A-Z][a-zA-Z0-9]*(?:[-_'][a-zA-Z0-9]+)*(?:_\([a-zA-Z0-9]+(?:[-_][a-zA-Z0-9]+)*\))?$/.test(path))return
+    title=path.slice(6).replaceAll('_',' ')
+  }else{
+    if(!/^\/(?:[a-z0-9]+(?:-[a-z0-9]+)*\/){2,4}$/.test(path))return
+    const parts=path.slice(1,-1).split('/')
+    if(!nasaSections.has(parts[0])||parts.some(p=>/^(?:wp|api|feed|rss|search|tag|category|user|author|admin|login|logout|comment|page|embed|attachment|uploads?|media|files?)(?:-|$)/.test(p)))return
+    title=parts.at(-1).replaceAll('-',' ').replace(/\b[a-z]/g,c=>c.toUpperCase())
+  }
+  if(title.length>36||!/[a-zA-Z]/.test(title)||!allowedTopic(path)||new URL(url).href!==url)return
+  return Object.freeze({url,title,source:parent.source})
+}
+
+function articleLinks(parent,hrefs){
+  const links=new Map()
+  if(!Array.isArray(hrefs))return links
+  for(const href of hrefs.slice(0,500)){
+    const page=linkedPage(parent,href)
+    if(page)links.set(page.url,page)
+    if(links.size===linkLimit)break
+  }
+  return links
+}
+
+async function loadHTML(entry,signal,backoff){
+  const {url,source}=entry
   const now=Date.now()
   if((backoff.get(source)||0)>now)throw Error('Resting this source')
   const requestSignal=AbortSignal.any([signal,AbortSignal.timeout(timeout)])
@@ -114,7 +166,9 @@ async function loadHTML(url,signal,backoff){
     const ms=delay?(Number(delay)*1000||Date.parse(delay)-now):0
     backoff.set(source,now+Math.max(60000,Number.isFinite(ms)?ms:0))
   }
-  if(!response.ok || !response.headers.get('content-type')?.startsWith('text/html') || Number(response.headers.get('content-length'))>budget){
+  if(!response.ok||response.redirected||(response.url&&response.url!==url)||
+    !/^text\/html\s*(?:;|$)/i.test(response.headers.get('content-type')||'')||
+    response.headers.has('content-disposition')||Number(response.headers.get('content-length'))>budget){
     await response.body?.cancel()
     throw Error('Source unavailable')
   }
@@ -139,27 +193,44 @@ export function offlineArticle(url){
 
 export function readingList(parser,signal,{offline=false}={}){
   const cache=new Map(),backoff=new Map()
+  // Keep each page together with its own outgoing links. An evicted page
+  // grants no access, but a cached child can still be read independently.
+  const lookup=url=>{
+    const known=sourceFor(url)||cache.get(url)?.entry
+    if(known)return known
+    for(const record of cache.values()){
+      const linked=record.links.get(url)
+      if(linked)return linked
+    }
+  }
+  const remember=(record,cached)=>{
+    const url=record.entry.url
+    cache.delete(url)
+    cache.set(url,record)
+    if(cache.size>cacheLimit)cache.delete(cache.keys().next().value)
+    return {...record.article,cached}
+  }
   const read=async url=>{
-    const entry=pages.get(url)
+    const entry=lookup(url)
     if(!entry)throw Error('Outside the reading list')
     if(offline)return offlineArticle(url)
     const previous=cache.get(url)
-    if(previous && Date.now()-previous.saved<30*60*1000)return {...previous,cached:true}
+    if(previous && Date.now()-previous.article.saved<30*60*1000)return remember(previous,true)
     try{
-      const html=await loadHTML(url,signal,backoff)
+      const html=await loadHTML(entry,signal,backoff)
       const result=await parser.evaluate(extract,{html,source:entry.source})
       const paragraphs=approvedText(entry,result)
       if(!paragraphs.length)throw Error('No readable text')
-      const article={...entry,paragraphs,related:linksFrom(result.hrefs,url),offline:false,cached:false,saved:Date.now()}
-      cache.set(url,article)
-      if(cache.size>36)cache.delete(cache.keys().next().value)
-      return article
+      const links=articleLinks(entry,result.hrefs)
+      const article={...entry,paragraphs:Object.freeze(paragraphs),related:Object.freeze([...links.keys()]),offline:false,saved:Date.now()}
+      return remember({entry,article,links},false)
     }catch(err){
       if(signal.aborted)throw err
-      if(previous)return {...previous,cached:true}
+      if(previous)return remember(previous,true)
       return offlineArticle(url)
     }
   }
+  read.lookup=lookup
   // A cached article still opens during a publisher pause, even when a
   // refresh is due. Only the reader decides whether to issue a request.
   read.available=page=>!backoff.has(page.source)||backoff.get(page.source)<=Date.now()||cache.has(page.url)
