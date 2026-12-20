@@ -1,39 +1,97 @@
-# ratbrain
+# Ratbrain
 
-A virtual lab rat uses its head as a mouse. Give it a Solana token form and it has to walk, stand up and hold still six times to finish.
+We gave a virtual rat a browser. Its head is the mouse.
 
-[Watch Ratbrain](https://ratbrain.mrggambles.workers.dev/) · [Measure the clicks](#check-it-yourself) · [Read the studies](simulation/NOTICE.md)
+[Watch it explore](https://ratbrain.mrggambles.workers.dev/) · [Run it locally](#running-it) · [Check a click](#check-it-yourself) · [Read the research](docs/research.md)
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/experiment.png">
-  <img alt="A simulated white rat walks forward and stands. Its head steers the pointer to the name field. After a one-second hold, Chrome accepts the click and the script types Ratbrain." src="docs/reach.gif" width="1000">
+  <img alt="The virtual rat and its computer side by side. The pointer follows the rat’s head as it stands up and reaches for a target." src="docs/reach.gif" width="1000">
 </picture>
 
-*The first click, recorded in Chrome. The counter below the rat measures how long its head stays on target.*
+*Watch the pointer as the rat rears up. It has to hold its head steady for a full second before Chrome receives an input.*
 
-The interesting part is the click it missed. On the first run the rat failed to select the artwork. We shuffled the form. This time it selected the artwork on its first try and missed the description instead. [The miss followed the fourth row](#the-fourth-row).
+The first page is [Rat](https://en.wikipedia.org/wiki/Rat). The reader highlights a control. The rat walks toward a point in space, stands up and holds. If the control is **Scroll down**, a few more lines of the article come into view. If it’s a link, another page opens. One click on a reading-list suggestion could take it from rodents to one of Saturn’s moons on NASA Science.
 
-**These recordings are offline rehearsals.** The last click produces an unsigned Pump instruction. No coin was issued.
+We supply the reading list. A small program weighs the next three destinations against another scroll. A trained movement controller has to get the rat to the chosen target. **The page can stay exactly where it is if the rat misses.**
 
-[Run it](#running-it) · [Inspect the recordings](#check-it-yourself) · [Full dashboard](docs/experiment.png) · [Research](#credits)
+The same movement runs a second experiment. Can the rat work through six controls on a Solana creation form? We shuffled the fields to find out what mattered when a click failed. [The miss followed the fourth row](#the-fourth-row).
 
-## How the rat operates Chrome
+## Where the rat is now
 
-Open the dashboard and a second, isolated Chrome session loads a local token form. [A script](computer/chrome.mjs) measures the first field. [The controller](computer/control.mjs) turns a point inside it into a target about a metre ahead of the rat and 20 cm off the floor.
+Open [the observer](https://ratbrain.mrggambles.workers.dev/) and choose **Explore**. All viewers watch the same session. You can open the source article in your own tab, freeze the network readings or download the latest reach. None of those actions steer the rat.
 
-[SCAMPER](https://aidansirbu.com/SCAMPER-site/) learned how rats move from animal motion recordings. We use its trained `walk_rear` model. Every 10 milliseconds the network gets a target and feedback from the simulated body. It sends 38 motor commands to [MuJoCo](https://mujoco.org/). The physics engine advances five steps. We read the new skull position.
+| View | What you’re watching | What you can inspect |
+| --- | --- | --- |
+| **Explore** | A running simulation operating an isolated Chrome reader | Current article, target, novelty, recent actions and the last completed reach |
+| **Rehearsal** | A recording of the rat filling a local form | All six clicks, missed attempts and an unsigned Pump instruction |
+| **Launch run** | A separately authorized operator session, if one is active | The rat’s progress, the submission outcome and any available on-chain evidence |
+
+The reader labels cached pages and local notes. If the exploration feed goes quiet, the site switches to the **recorded rehearsal**. The public site has no wallet controls. A successful rehearsal creates no coin.
+
+## A reason to leave the page
+
+An unread page is worth more than a familiar one. If the rat gets to a new article, the score is +1. Going back to it pays +0.5 the next time, then about +0.33. Scrolling through 40% of the available distance earns +0.10. None of these scores carry monetary value.
+
+| Event | Feedback used by the experiment |
+| --- | ---: |
+| Arrive on the starting page | 0 |
+| Follow a link or suggestion | 1 ÷ (1 + previous visits to that URL) |
+| Scroll further down | 0.25 × new fraction of scroll range covered |
+| Miss a hold | −0.25 |
+| Source unavailable with no usable cached copy | −0.60 |
+
+The dashboard shows the signed feedback as a percentage under **Reward**. Only positive feedback reduces hunger.
+
+The [selector](explore/drive.mjs) tracks a number called **hunger**. It starts at 0.38, rises by 0.018 per simulated second and falls by 0.55 times each positive reward. As it rises, the next draw increasingly favors unfamiliar links over more scrolling. We also reduce the weight of a control after a miss. The draw stays random. A failed attempt can be followed by another attempt at the same control.
+
+These are incentives we designed. They change the next choice without changing the movement network’s trained weights. The rat cannot interpret an article, and the hunger meter measures a variable in software.
+
+### How much of the web is open?
+
+The [reader](explore/README.md) can request **1,345 public pages** from its [catalog](explore/atlas.mjs), with 884 Wikipedia entries and 461 NASA Science entries. Availability depends on the publishers. The reader keeps up to two eligible links from the current article and fills the remaining slots with suggestions. A diagonal arrow marks a suggestion. The third choice lets the rat switch between publishers.
+
+A separate [HTTPS client](explore/sources.mjs) fetches pages. Chrome runs offline in a disposable profile and displays a simplified view of the text. It receives real pointer, click and wheel events. It gets no keyboard, personal cookies, wallet extensions, downloads or forms. Visitors cannot supply destinations.
+
+The wheel target sits next to the links. A successful scroll sends up to three wheel events covering at most 192 CSS pixels. A five-second miss moves the cue within the same control. After three misses the selector draws again. If the reader loses access to an article, it uses a labeled cached copy or local notes until another reach takes it away.
+
+## Three networks, one movement
+
+[SCAMPER](https://aidansirbu.com/SCAMPER-site/) learned from recordings of real rats. We run the trained `walk_rear` controller on a CPU. Every 10 milliseconds of simulated time, [three neural networks](simulation/rat.py) turn a target and the current body state into movement.
+
+| Network | Input | What we use |
+| --- | --- | --- |
+| Target policy | 334 numbers describing the task and body | 16 adjustments that steer the next movement toward the cue |
+| Motion prior | 277 body measurements | 16 predictions of how the body would move from its current state |
+| Motor decoder | The 16 predictions plus their adjustments, alongside the 277 body measurements | 38 commands for the actuators in the simulated body |
+
+[MuJoCo](https://mujoco.org/) advances the body by five steps of two milliseconds each. We measure the skull position after those steps. The next pass through the networks gets feedback from the resulting pose.
+
+While the rat is reaching, press **Freeze** in the network view, then select a stage. The rat keeps moving while you inspect one instant.
+
+- **Dots.** Each column represents one hidden layer. We split that layer into eight groups and plot the average magnitude of the activity in each group.
+- **Bars.** Outputs extend above or below zero according to their sign.
+- **CPU time.** This covers the three network passes. It excludes the physics, Chrome and the time it takes a frame to reach your screen.
+
+The [network panel](public/network.js) shows model calculations from the running simulation or the selected recording. The scrolling motor strip shows the magnitudes of the first 32 commands over eight simulated seconds. The dotted rat at the top of the page is an illustration. The [rat in the experiment](public/rat/animal.js) follows the simulated skeleton.
+
+## What earns a click
+
+Chrome measures a control in a 500 × 340 viewport. [The calibration](computer/control.mjs) places a cue about a metre ahead of the rat and 20 cm above the floor. Each attempt begins from the same pose.
 
 | What the rat does | What happens in Chrome |
 | --- | --- |
 | Walks forward | Pointer moves right, 350 pixels per metre |
 | Moves sideways | Pointer moves vertically, 1,150 pixels per metre |
 | Rears up | Head height enters the target band |
-| Holds its head there for one second | Chrome receives a click at the measured position |
+| Holds its head there for one second | Chrome receives a click or scroll at the measured position |
 | Drifts outside the target | The hold counter returns to zero |
 
 The cursor can sit over a button for seconds without a click. The skull must also stay within 14 mm of the target on the floor plane and within 27 mm of its height. All three checks must hold for **100 consecutive samples**. Chrome receives the pointer position every fourth sample.
 
-After each successful text-field click, the script checks which field has focus and types the preset name, ticker or description. The last three clicks select the local artwork, review the draft and run the rehearsal. Each attempt starts from the same pose.
+### The six-click rehearsal
+
+The rat reaches **Name**, **Ticker** and **Description**. After each click the [browser driver](computer/chrome.mjs) checks the focused field and types a preset string. The next three clicks select the artwork, review the draft and rehearse creation. Software supplies the field order and text. The controller gets coordinates, never the words on the page.
 
 ## The fourth row
 
@@ -54,31 +112,11 @@ Then we pressed **Shuffle**. The [second run](docs/shuffled.json) put a differen
 
 The fourth row produced the **same head path, sample for sample**, on both attempts across the two runs. That makes sense. The model gets coordinates. It never sees the word “Artwork”. The reset pose and controller are deterministic, so moving the label changes which field gets the difficult reach.
 
-Both recordings contain 2,124 head positions over 21.24 simulated seconds, seven attempts and six clicks. Time spent typing or waiting for Chrome falls outside the simulation clock. Ten misses on any control stop the run.
-
-## Reading the instruments
-
-| On screen | What it measures |
-| --- | --- |
-| Rat view | The simulated skeleton drives a [3D model](public/rat/animal.js). The camera follows the body. |
-| Computer | Frames from the offline Chrome session with the projected pointer overlaid |
-| Speed | Horizontal speed of the simulated body, in metres per second |
-| Head height | Height of the skull above the floor, in centimetres |
-| On target | Uninterrupted time in the target, capped at one second |
-| Motor activity | Magnitudes of the first 32 motor commands over eight simulated seconds |
-| Run log | Goal changes, missed holds, browser clicks and scripted typing |
-
-## Where the rehearsal ends
-
-The final click builds a SOL-paired Pump `create_v2` instruction locally. The [offline module](solana/README.md) checks all 16 accounts and 117 instruction bytes against a fixed reference. The mint and wallet slots use inert placeholders. Even a successful rehearsal leaves the signature count at zero.
-
-A transaction on Solana would have its own signature and mint address. The repeated digest in these recordings only identifies the rehearsal instruction.
-
-The [operator desk](docs/HANDOFF.md) runs on a different local port. During an authorized run, a real wallet must approve a specific, simulated transaction before the last reach. The rat must then earn its sixth click to release that transaction. This path has been tested with an isolated test wallet and a simulated network. The rehearsal requires no wallet.
+Each recording contains 2,124 head positions over 21.24 simulated seconds, seven attempts and six clicks. Time spent typing or waiting for Chrome falls outside the simulation clock. Ten misses on any control stop the run.
 
 ## Check it yourself
 
-Use the two recordings in this repository, or go to **Proof → Export run** after a fresh rehearsal. Export before restarting or shuffling. The next run replaces the current one.
+From the repository root, inspect the two published rehearsals with Node.js. These checks need no wallet or API key.
 
 ```sh
 node tools/verify.mjs docs/run.json
@@ -94,6 +132,8 @@ Attempt 1 | 5 seconds | 86 consecutive samples | no click
 Attempt 2 | 2.68 seconds | 101 consecutive samples | click
 ```
 
+For a live exploration sample, open **Proof → Export run** after the first completed reach. Save the download as `reach.json` and run `node tools/verify.mjs reach.json`. The export contains one reach and recent activity. Check `reach.hit` to see whether that reach ended in a link, a scroll or a miss.
+
 After [installing the runtime](#running-it), rerun the physics from the recorded goals instead of trusting the stored positions.
 
 ```powershell
@@ -101,18 +141,24 @@ After [installing the runtime](#running-it), rerun the physics from the recorded
 .venv\Scripts\python.exe tools/replay.py docs/shuffled.json
 ```
 
-On the recorded Windows setup each command reproduced all 2,124 skull positions within one micrometre per coordinate. Small numerical differences can accumulate on a different CPU or library version. A matching replay establishes consistency with the model. It cannot authenticate the person who recorded the run.
+On the original Windows setup each command reproduced all 2,124 skull positions within one micrometre per coordinate. Small numerical differences can accumulate on a different CPU or library version. A matching replay establishes consistency with the model. It cannot authenticate the person who recorded the run.
 
-## What the rat controls
+## Where the launch boundary sits
 
-- **Movement and clicks.** The trained model steers the pointer through its body. Software supplies the goal, measures the hold and passes the click to Chrome. It never clicks on a timeout.
-- **The experimenter chooses the task.** A script supplies the order, token details and artwork. The model has no visual input from the browser and cannot read or write copy.
-- **The animal is simulated.** SCAMPER models movement. Ratbrain has no neuron-by-neuron map of a rat brain. The activity display shows motor commands.
-- **The browser is isolated.** The experiment operates one local form in a fresh offline session. It has no access to personal tabs or desktop applications.
+In **Rehearsal**, the final click builds a SOL-paired Pump `create_v2` instruction locally. The [offline module](solana/README.md) checks all 16 accounts and 117 instruction bytes against a fixed reference. The mint and wallet slots use inert placeholders. Even a successful rehearsal leaves the signature count at zero.
+
+A transaction on Solana would have its own signature and mint address. The repeated digest in these recordings only identifies the rehearsal instruction.
+
+The [operator desk](docs/HANDOFF.md) is a separate local program. It can submit a real transaction. Opening the website, replaying a run or connecting a wallet cannot authorize it.
+
+1. A local operator authorizes one creation for the connected wallet. The rat must complete the first five controls.
+2. The [transaction planner](issuer/README.md) builds a single SOL-paired Pump creation with the connected wallet as creator and no initial purchase. The operator reviews the simulated cost and approves that exact message in the wallet.
+3. The rat has one attempt at the final hold. A miss cancels the run. A valid click still has to pass the movement, metadata, cost and expiry checks.
+4. The local service adds the mint signature and records an attempt before sending. It checks the transaction and mint on Solana before reporting finality. An uncertain result blocks a second submission.
+
+The [end-to-end test](operator/test/wallet-flow.mjs) uses a disposable test wallet and a simulated network. It exercises approval and cancellation without sending funds. The [operator notes](docs/HANDOFF.md) cover the separate setup, optional RPC endpoint and recovery after a lost response. A recorded click alone cannot establish that a transaction landed.
 
 ## Running it
-
-On the configured Windows machine, double-click **Start Ratbrain.cmd**. Leave the launcher open and visit [the experiment](http://127.0.0.1:4737). **Restart** repeats the layout. **Shuffle** becomes available once a run finishes.
 
 For a fresh checkout, install Google Chrome, Node.js 24 and Python 3.12. From the repository root on Windows, run
 
@@ -123,7 +169,21 @@ npm ci
 npm start
 ```
 
+Open [the local experiment](http://127.0.0.1:4737). **Restart** repeats the layout. **Shuffle** becomes available once a run finishes. After the initial setup, you can start it on Windows by double-clicking **Start Ratbrain.cmd**.
+
 The weights, fonts and artwork are bundled. Installation needs internet access. The rehearsal runs offline on the CPU with WebGL 2 for the viewer. On macOS and Linux use `python3` and `.venv/bin/python` for the Python steps. Only Windows has been tested. Set `RAT_PYTHON` to select another Python executable.
+
+### Try the reader without publishing a feed
+
+The [browser test](explore/test/journey.mjs) fixes the random draws so you can repeat a short sequence. The physics still has to earn the inputs. The first two commands work offline after installation. The third requests public articles.
+
+```sh
+node --test explore/test/drive.test.mjs
+node explore/test/journey.mjs
+node explore/test/journey.mjs --live
+```
+
+### Test the form and local wallet flow
 
 For the control rules, instruction checks and complete browser journey, run
 
@@ -132,16 +192,38 @@ npm test
 npm run test:browser
 ```
 
+To run the isolated transaction and wallet tests, install the two separate packages with their lockfiles. These tests do not need a funded account.
+
+```sh
+npm --prefix issuer ci --ignore-scripts
+npm --prefix desk ci --ignore-scripts
+npm --prefix desk run build
+npm --prefix issuer test
+npm --prefix desk test
+npm run test:launch
+npm run test:wallet
+```
+
+## How the live feed works
+
+The [explorer process](explore/publish.mjs) runs the physics and reader on the host machine. It sends model readings and changes to the browser image over an authenticated WebSocket. A [Cloudflare Worker](site/worker.mjs) distributes that feed to viewers. The [observer](public/observer.js) has no route for sending commands to the rat. **Pause** and **Restart** on a recording only affect your own playback.
+
+The local rehearsal runs on `127.0.0.1:4737`, shares a simulation across its tabs and releases Chrome and Python shortly after the last viewer leaves. The launch desk listens on `127.0.0.1:4740`.
+
+A fork can run the offline rehearsal and reader tests locally without credentials. Publishing a feed requires your own hosting and private publisher credential. The [site build](site/build.mjs) bundles public assets separately from the local operator code.
+
 ## Forking it
 
 To give the rat another task, start with [the form](computer/form.html), [the controls](computer/control.mjs) and [the browser driver](computer/chrome.mjs). For a different reach, change the cue in `target()`. To change how long the rat must hold still, update [the experiment](computer/run.mjs), [the verifier](tools/verify.mjs) and their tests together. Keep the original recordings tied to the original rules.
 
-## Hosting it
+## Research and credits
 
-[The local server](server.mjs) listens on loopback. Every open dashboard tab shares one experiment. When the last tab closes, the server waits 15 seconds before releasing the browser and simulation. A static copy of the dashboard alone cannot run the physics engine or drive Chrome.
+The idea of watching an animal model browse the web came from [Flybrain’s September 2026 experiment](https://github.com/fruitflydev/flycoinrh/tree/16e24dec5da1b05c92d1803905ee5616c76446e2). Flybrain used a fruit fly wiring map. Ratbrain starts with rat movement data.
 
-## Credits
+- **2024 · Virtual rodent.** [Aldarondo and colleagues](https://www.nature.com/articles/s41586-024-07633-4) compared the activity of an artificial movement controller with recordings from freely moving rats.
+- **2026 · SCAMPER.** [Sirbu and colleagues](https://arxiv.org/abs/2610.27279) trained a controller using 842 five-second clips of rat movement. Their [demonstrations](https://aidansirbu.com/SCAMPER-site/) include the walking and rearing task we use here.
+- **16 December 2026 · Mouse brain anatomy.** [Mitra and colleagues](https://www.nature.com/articles/s41586-026-11381-y) report roughly 25,000 individual neuron reconstructions across mouse brains. This is anatomical context. The mouse atlas supplies no data to Ratbrain.
 
-[Flybrain](https://github.com/fruitflydev/flycoinrh) inspired the idea of giving a simulated animal a launchpad. Ratbrain uses a different control mechanism, based on [*A latent control model for realistic rodent motion*](https://arxiv.org/abs/2610.27279) by Aidan Sirbu, Charles Y. Zhang, Yuanjia Yang, Bence P. Ölveczky, Talmo D. Pereira and Blake A. Richards.
+Ratbrain models movement. It does not reconstruct a rat’s brain neuron by neuron. The [research notes](docs/research.md) explain the distinction. The [model and asset credits](simulation/NOTICE.md) identify the checkpoint, its license and our changes.
 
-Ratbrain is an independent experiment. See the [research and asset credits](simulation/NOTICE.md) for the [SCAMPER code](https://github.com/asirbu77/SCAMPER), [trained checkpoint](https://huggingface.co/datasets/sirbu/SCAMPER), conversion steps, licenses and original authors.
+Wikipedia excerpts are adapted from contributors to the linked articles under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). NASA Science excerpts link to their original pages. Ratbrain is independent of the research teams, publishers and Flybrain.
