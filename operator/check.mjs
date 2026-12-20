@@ -4,6 +4,7 @@ import { cap, verifyMetadata } from './flow.mjs'
 import { metadata, uri } from '../site/details.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { execFileSync } from 'node:child_process'
 if(process.argv.includes('--desk')){
   for(const file of ['once.json','attempt.json','finalized.json']){
     if(existsSync(new URL('../.operator/'+file,import.meta.url)))throw Error('Inspect the existing operator record before continuing.')
@@ -12,6 +13,12 @@ if(process.argv.includes('--desk')){
   const res=await get('api/state')
   if(!res.ok)throw Error('The local desk is unavailable.')
   const state=await res.json()
+  if(!state.recorderEnabled)throw Error('Restart the idle desk to load the launch recorder.')
+  for(const binary of ['ffmpeg','ffprobe']){
+    execFileSync(binary,['-version'],{stdio:'ignore',windowsHide:true,timeout:6000})
+  }
+  await import('./movie/render.mjs')
+  console.log('Launch recording enabled. Renderer, FFmpeg and FFprobe available.')
   if(state.mode!=='mainnet'||!['standby','connected'].includes(state.phase)||state.review||state.signature||
      state.mint||state.maxLamports!==cap)throw Error('Inspect the local desk before continuing.')
   if(state.observer!==metadata.website||state.metadata?.uri!==uri||state.metadata.name!==metadata.name||

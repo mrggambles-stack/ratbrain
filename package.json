@@ -6,6 +6,9 @@
   "scripts": {
     "start": "node server.mjs",
     "capture": "node site/capture.mjs",
+    "movie:rehearse": "node operator/movie/rehearse.mjs",
+    "movie:recover": "node operator/movie/recover.mjs",
+    "movie:verify": "node operator/movie/verify.mjs",
     "build:site": "node site/build.mjs",
     "desk": "node operator/server.mjs",
     "test:launch": "node --test operator/test/*.test.mjs",
@@ -17,6 +20,7 @@
   "dependencies": {
     "fflate": "0.8.4",
     "playwright-core": "1.57.0",
+    "qrcode-generator": "2.0.4",
     "three": "0.180.0",
     "ws": "8.23.4"
   },

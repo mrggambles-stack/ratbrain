@@ -1,7 +1,7 @@
 import { createServer } from 'node:http'
 import { fileURLToPath } from 'node:url'
-import { readFileSync,existsSync,unlinkSync } from 'node:fs'
-import { join } from 'node:path'
+import { createReadStream,readFileSync,existsSync,unlinkSync,statSync } from 'node:fs'
+import { join,dirname } from 'node:path'
 import { Launch } from './flow.mjs'
 import { connectFeed } from './feed.mjs'
 import { createConnection } from '../issuer/index.mjs'
@@ -35,6 +35,20 @@ export async function serve(desk,port=0){
         return
       }
       if(req.method==='GET'&&path==='/api/state')return json(200,desk.state)
+      if(req.method==='GET'&&(path==='/film.mp4'||path==='/proof.json')){
+        if(desk.state.phase!=='finalized'||desk.state.movie!=='ready'||!desk.movieFile)return forbidden()
+        const video=path==='/film.mp4'
+        const file=video?desk.movieFile:join(dirname(desk.movieFile),'proof.json')
+        const size=statSync(file).size
+        const stream=createReadStream(file)
+        stream.on('error',()=>res.destroy())
+        res.on('close',()=>stream.destroy())
+        res.writeHead(200,{'Content-Type':video?'video/mp4':'application/json',
+          'Content-Disposition':'attachment; filename="'+(video?'Ratbrain.mp4':'proof.json')+'"',
+          'Content-Length':size})
+        stream.pipe(res)
+        return
+      }
       if(req.method!=='POST'||req.headers.origin!==origin||req.headers['x-ratbrain']!=='1'||
          req.headers['content-type']!=='application/json')return forbidden()
       let text=''
@@ -72,7 +86,8 @@ export function consumeApproval(desk){
 }
 export async function start(){
   const connection=createConnection(process.env.RAT_SOLANA_RPC||undefined)
-  const desk=new Launch({connection,folder,connectFeed,broadcast:base64=>
+  const exportMovie=async(dir,confirmed)=>(await import('./movie/render.mjs')).renderLaunch(dir,confirmed)
+  const desk=new Launch({connection,folder,connectFeed,exportMovie,broadcast:base64=>
     connection.sendRawTransaction(Buffer.from(base64,'base64'),{skipPreflight:false,preflightCommitment:'confirmed',maxRetries:0})})
   const app=await serve(desk,4740)
   console.log('Local launch desk · '+app.origin+' · Connecting alone cannot start a launch.')

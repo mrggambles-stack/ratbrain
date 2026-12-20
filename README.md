@@ -124,6 +124,16 @@ Each recording contains 2,124 head positions over 21.24 simulated seconds, seven
 
 ## Check it yourself
 
+**Checking a video?** Save the matching `proof.json` next to the video. For a finalized launch, you can also download the run under **Proof** on [ratbrain.dev](https://ratbrain.dev/). The final card shows the file’s SHA-256. Compare it with the value printed by the command below, or append the printed hash as a second argument for an exact check.
+
+```sh
+npm run movie:verify -- proof.json
+```
+
+The [video verifier](operator/movie/verify.mjs) checks the six clicks and the recorded holds. An offline rehearsal ends there. For a launch, install the issuer dependencies with `npm --prefix issuer ci --ignore-scripts` first. The verifier also reads the finalized transaction and mint from Solana, checks both signatures and compares the instruction, slot and Token-2022 metadata. The QR code on a launch points to the Solana Explorer transaction. A rehearsal QR points to these instructions.
+
+The on-chain record proves the creation. The local movement log lets you reproduce the rat’s behaviour. Solana does not independently attest to the physical origin of a click.
+
 From the repository root, inspect the recorded link and both rehearsals with Node.js. These checks need no wallet or API key.
 
 ```sh
@@ -215,6 +225,8 @@ npm run test:wallet
 ```
 
 ## How the live feed works
+
+To record an offline practice run after installation, make sure FFmpeg and FFprobe are on the path and run `npm run movie:rehearse`. The MP4 and proof are saved in `runs/rehearsal/`. The [recorder](operator/movie/capture.mjs) captures the isolated Chrome form and measured joints. The video renders the model at 1080p60, interpolating poses within each reach. Its audio is synthesized. It never records the host desktop, microphone or wallet window.
 
 The [explorer process](explore/publish.mjs) runs the physics and reader on the host machine. It sends model readings and changes to the browser image over an authenticated WebSocket. A [Cloudflare Worker](site/worker.mjs) distributes that feed to viewers. The [observer](public/observer.js) has no route for sending commands to the rat. **Pause** and **Restart** on a recording only affect your own playback.
 

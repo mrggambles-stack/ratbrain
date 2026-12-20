@@ -6,6 +6,7 @@ import { prepareLaunch, verifyFinalized } from '../issuer/index.mjs'
 import { Experiment } from '../computer/run.mjs'
 import { verifyRun } from '../tools/verify.mjs'
 import { metadata, origin, uri } from '../site/details.mjs'
+import { recording } from './movie/capture.mjs'
 
 export const cap=20_000_000
 const stopped=['submitted','finalized','failed','uncertain']
@@ -24,17 +25,19 @@ export async function verifyMetadata(){
 }
 
 export class Launch {
-  constructor({connection,folder,broadcast,connectFeed,validate=verifyMetadata,fast=false,deadline=24000,poll=2000,tries=45}){
-    Object.assign(this,{connection,folder,broadcast,connectFeed,validate,fast,deadline,poll,tries})
+  constructor({connection,folder,broadcast,connectFeed,exportMovie,validate=verifyMetadata,fast=false,deadline=24000,poll=2000,tries=45}){
+    Object.assign(this,{connection,folder,broadcast,connectFeed,exportMovie,validate,fast,deadline,poll,tries})
     mkdirSync(folder,{recursive:true})
     this.lock=join(folder,'attempt.json')
     this.final=join(folder,'finalized.json')
     this.state={phase:'standby',mode:'mainnet',wallet:null,metadata:{...metadata,image:'/artwork.png',uri},
-      maxLamports:cap,review:null,progress:null,expiresAt:null,signature:null,observer:origin+'/',error:null}
+      maxLamports:cap,review:null,progress:null,expiresAt:null,signature:null,observer:origin+'/',error:null,
+      recorderEnabled:typeof exportMovie==='function'}
     if(existsSync(this.lock)){
       const old=JSON.parse(readFileSync(this.lock,'utf8'))
       if(old.uri!==uri||!old.signature||!old.mint||!old.wallet)fail('Inspect the prior submission before continuing.')
       this.proof=old.record
+      this.captureRef=old.captureRef
       this.latest=old.frame
       this.capture=old.image
       Object.assign(this.state,{phase:'uncertain',signature:old.signature,mint:old.mint,wallet:old.wallet})
@@ -111,8 +114,10 @@ export class Launch {
     const feed=await this.connectFeed()
     if(!this.current(ticket)){feed.close();return}
     this.feed=feed
+    const movie=this.exportMovie?recording():null
     const experiment=new Experiment({fast:this.fast,publish:frame=>{
       if(!this.current(ticket)||!frame.pose)return
+      movie?.add(frame,experiment.image)
       const {step,steps,clicks,hold}=frame
       s.progress={step,label:steps[step],clicks,hold}
       this.latest=frame
@@ -141,13 +146,16 @@ export class Launch {
     if(record.runId!==this.latest?.runId||record.mode!=='launch'||record.trials.at(-1).attempt!==1)fail('Final hold mismatch.')
     await this.validate()
     if(!this.current(ticket))return
+    // Archive the poses and isolated form before releasing a signed transaction.
+    // Never include the desk, wallet UI, approval bytes or publisher credentials.
+    this.captureRef=movie?.save(this.folder,record)
     const packet=await this.release()
     if(!this.current(ticket))return
     if(packet.mint!==s.mint||!packet.signature||!packet.signedBase64)fail('Unexpected result.')
     const {mint,signature,lastValidBlockHeight}=packet
     // Exclusive, durable claim BEFORE the only possible send. The packet itself is never stored.
     this.capture=experiment.image
-    const log={mint,signature,wallet,uri,lastValidBlockHeight,record,frame:this.latest,image:this.capture}
+    const log={mint,signature,wallet,uri,lastValidBlockHeight,record,frame:this.latest,image:this.capture,captureRef:this.captureRef}
     writeFileSync(this.lock,JSON.stringify(log),{flag:'wx',mode:0o600,flush:true})
     this.proof=record
     Object.assign(s,{phase:'submitted',signature})
@@ -197,5 +205,16 @@ export class Launch {
     }
     this.feed?.close()
     await this.experiment?.close().catch(()=>{})
+    if(confirmed&&this.captureRef&&this.exportMovie){
+      this.state.movie='rendering'
+      try{
+        this.movieFile=await this.exportMovie(this.folder,confirmed)
+        this.state.movie='ready'
+      }catch{
+        // An export failure cannot affect finality or trigger another submission.
+        this.state.movie='failed'
+        console.error('Movie export failed. Keep the recording and use npm run movie:recover.')
+      }
+    }
   }
 }

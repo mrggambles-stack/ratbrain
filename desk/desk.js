@@ -112,6 +112,11 @@ function render() {
   text('signature',signature || '')
   link('chain',mainnet && signature && 'https://explorer.solana.com/tx/' + encodeURIComponent(signature))
   link('pump',mainnet && phase === 'finalized' && mint && 'https://pump.fun/coin/' + encodeURIComponent(mint))
+  const movie = mainnet && phase === 'finalized' && state.movie
+  visible('movie-status',movie)
+  text('movie-status',movie === 'ready' ? 'Launch recording ready.' : movie === 'failed'
+    ? 'Launch confirmed. Video export failed. Keep the recording and use the recovery command.' : 'Preparing your 1080p recording…')
+  visible('movie-links',movie === 'ready')
 
   const reconnect = !active && ['standby','connected','authorized','review'].includes(phase)
   const button = reconnect ? (wallet ? 'Reconnect wallet' : 'Connect wallet') :

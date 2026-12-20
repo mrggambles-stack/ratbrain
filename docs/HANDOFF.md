@@ -34,6 +34,10 @@ See [Pump coin creation](https://github.com/pump-fun/pump-public-docs/blob/main/
 
 ## Verification on Windows
 
+The desk captures the isolated form and poses during the actual operator run. Keep FFmpeg and FFprobe installed and the desk open while it encodes. Once Solana finality and the mint have been checked, the desk offers private downloads for `runs/launch/Ratbrain.mp4` and `runs/launch/proof.json`. The same folder includes the last frame and file checksums. An unsigned rehearsal writes to `runs/rehearsal/` instead.
+
+For an interrupted export, keep the original `.operator/` folder intact. Restarting the desk checks the recorded signature. Alternatively, `npm run movie:recover` reads the saved capture and independently checks the original transaction and mint before rendering. It cannot submit a transaction. A failed or uncertain creation gets no finalized video. Never share the private operator directory.
+
 The control and offline instruction tests passed. Chrome completed the normal and rearranged layouts with six clicks in each. The verifier rejected a changed trace. Physics replay reproduced all 2,124 observations in each form recording and all 276 in the first link. The browser checks covered keyboard controls, small and large viewports, downloads and the end-to-end form. Mobile checks used Chrome viewport emulation.
 
 On 20 December 2026 the wallet rehearsal checked the displayed links and decoded the name, symbol and metadata URI from the unsigned instruction. The test also cancelled a review and recovered from a simulated lost acknowledgment without a duplicate submission. A separate local LiteSVM check used public program and account data from Solana slot 483879539 and a disposable test payer. The unsigned simulation produced Token-2022 metadata for Ratbrain, RATBRAIN and `https://ratbrain.dev/ratbrain.json`. Its simulated debit was 7,860,880 lamports. Repeat the live cost check with the connected creator before signing. No wallet authorization or transaction submission took place on mainnet.

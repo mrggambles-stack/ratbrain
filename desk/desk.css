@@ -97,6 +97,9 @@ dl div { display: flex; align-items: baseline; gap: 12px; justify-content: space
 dt { color: var(--subtle); }
 dd { text-align: end; font-variant-numeric: tabular-nums; font-weight: 530; }
 .technical { margin-block-start: 20px; }
+#movie-status { margin-block-start: 20px; }
+#movie-links { margin-block-start: 8px; }
+#movie-links a { display: inline-flex; align-items: center; min-height: 44px; }
 .technical :where(p,a) { margin-block-start: 4px; overflow-wrap: anywhere; color: var(--subtle); font: 400 13px/1.65 var(--mono); user-select: all; }
 .technical p { word-break: break-all; text-wrap: balance; }
 .technical a { display: block; padding-block: 4px; }
