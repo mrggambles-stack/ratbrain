@@ -1,0 +1,7 @@
+#desktop{position:relative;overflow:hidden}
+#desktop .screen{width:100%;height:100%;display:block;object-fit:contain}
+#desktop .screen:not([src]){visibility:hidden}
+:root{--pointer-shade:rgb(0 0 0 / 44%)}
+#desktop .rat-pointer{position:absolute;pointer-events:none;transform:translate(-7%,-6%);transform-origin:7% 6%;width:5%;height:auto;filter:drop-shadow(0 2px 2px var(--pointer-shade))}
+.rat-pointer svg{display:block}
+.gpu-error{display:grid;place-items:center;padding:20px;text-align:center}

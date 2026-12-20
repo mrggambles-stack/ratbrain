@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; script-src 'self'">
+<title>Ratbrain · Local desktop</title>
+<style>
+@font-face{font-family:Schibsted;src:url('../public/fonts/schibsted.woff2')}
+@font-face{font-family:Plex;src:url('../public/fonts/plex.woff2')}
+*{box-sizing:border-box}
+body{margin:0;background:#20201f;color:#fcfcf8;font:500 16px Schibsted,Arial,sans-serif;letter-spacing:-.35px}
+header,.stack,section,button{display:flex;align-items:center}
+header{height:50px;background:#191918;padding:0 20px;gap:10px;border-bottom:1px solid #3b3b38}
+header strong{font-weight:620;font-size:17px}
+header small,.meta{font:13px Plex,monospace;color:#c9c9c5;letter-spacing:0}
+header small{margin-left:auto}
+header svg{color:#f3f1eb}
+main{padding:9px 20px 0}
+label,.row{display:grid;grid-template-columns:124px 1fr;align-items:center;height:54px;color:#deded9;font-weight:500}
+input,button{appearance:none;border:1px solid #53534f;background:#2b2b29;width:100%;color:#f2f1ec;height:41px;padding:0 12px;border-radius:6px;outline:none;font:500 16px Schibsted,Arial,sans-serif;letter-spacing:-.35px}
+input::placeholder,button:disabled{color:#a6a69f;opacity:1}
+input:disabled{color:#f2f1ec}
+button{gap:9px}
+input:enabled,button:enabled{border-color:#ff724f;box-shadow:0 0 0 2px #ff724f46;color:white}
+input:enabled::placeholder{color:#fff}
+#art img,#art.selected svg,#art.selected span{display:none}#art.selected img{display:block}
+section{justify-content:space-between;padding-top:11px;margin-top:4px;border-top:1px solid #383835}
+section button,#arm{width:230px;justify-content:center;font-weight:650}
+section button:enabled,#arm{background:#eb512a;border-color:#eb512a;color:#fff}
+.meta{display:flex;align-items:center;gap:9px}
+#summary{display:none;text-align:center;padding:20px}
+#summary img{width:75px;height:65px}
+h1{font-size:30px;letter-spacing:-1px;margin:5px 0 8px}p{max-width:375px;line-height:1.45;margin:0 auto;color:#c9c9c4}
+#arm{margin:24px auto 0;width:282px;height:46px}
+#summary .meta{justify-content:center;margin:22px auto}
+</style>
+</head>
+<body>
+<header>
+<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="6" rx="9" ry="3.7"/><path d="M3 6v6a9 3.7 0 0 0 18 0V6m-18 6v6a9 3.7 0 0 0 18 0v-6"/></svg>
+<strong>Token creator</strong><small>Offline / Solana</small>
+</header>
+<main>
+<label>Name<input id="name" autocomplete="off" placeholder="Token name" maxlength="30"></label>
+<label>Ticker<input id="ticker" disabled autocomplete="off" placeholder="Symbol" maxlength="10"></label>
+<label>Description<input id="description" disabled autocomplete="off" placeholder="Short description" maxlength="60"></label>
+<div class="row">Artwork<button id="art" disabled><svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.4" viewBox="0 0 20 20"><path d="M10 3v13M4 9l6-6 6 6M3 13v4h14v-4"/></svg><span>Use local artwork</span><img src="../public/mark.svg" width="28" alt="Ratbrain"> </button></div>
+<section><div class="meta"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M4 2h13l-3 3H1zm-3 5h13l3 3H4zm3 5h13l-3 3H1z"/></svg> Pump.fun</div><button id="review" disabled>Review draft →</button></section>
+</main>
+<div id="summary">
+  <img src="../public/mark.svg" alt="Ratbrain"><h1 id="summary-title"></h1><p id="details"></p>
+  <button id="arm">Rehearse creation →</button>
+  <div class="meta" id="status">Unsigned · No network access</div>
+</div>
+<script src="form.js"></script>
+</body>
+</html>

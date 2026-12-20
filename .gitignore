@@ -1,0 +1,17 @@
+.work/
+node_modules/
+__pycache__/
+*.pyc
+*.log
+.venv/
+.env*
+!.env.example
+.dev.vars*
+*.pem
+*.key
+*.wallet
+.DS_Store
+*.session
+runs/
+playwright-report/
+test-results/
