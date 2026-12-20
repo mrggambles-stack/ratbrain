@@ -39,6 +39,6 @@ arm.onclick=event=>{
   if(!event.isTrusted||data.step!==5)return
   arm.hidden=true
   arm.style.display='none'
-  document.getElementById('status').textContent='Checking the local instruction…'
+  document.getElementById('status').textContent=document.documentElement.dataset.launch?'Final hold captured. Checking the run…':'Checking the local instruction…'
   next()
 }

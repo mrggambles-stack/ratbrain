@@ -26,6 +26,12 @@ function initPages() {
   route()
   addEventListener('hashchange', () => {
     if (location.hash === '#content') return
+    if (location.hash === '#instruments') {
+      route()
+      byId('instruments').scrollIntoView({block:'start'})
+      byId('instruments').focus({preventScroll:true})
+      return
+    }
     const title = route().querySelector('h1')
     scrollTo(0, 0)
     title.tabIndex = -1
@@ -47,8 +53,8 @@ function initAppearance(repaint) {
     button.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode')
     repaint()
   }
-  let dark = false
-  try { dark = localStorage.getItem('ratbrain-theme') === 'dark' } catch {}
+  let dark = true
+  try { dark = localStorage.getItem('ratbrain-theme') !== 'light' } catch {}
   apply(dark)
   button.hidden = false
   button.addEventListener('click', () => {
@@ -87,7 +93,7 @@ function initRaster() {
     }
     brush.globalAlpha = 1
   }
-  const update = ({runId, t, activations, phase}) => {
+  const update = ({runId, t, activations, phase, samples:between}) => {
     const tick = Math.round(t * 25)
     if (runId !== previousRun || tick < newest || (phase === 'loading' && newest >= 0)) {
       previousRun = runId
@@ -105,6 +111,9 @@ function initRaster() {
     }
     if (!activations?.length || phase === 'loading' || !Number.isFinite(tick) || tick === newest) return
     byId('waiting').hidden = true
+    for (const item of between||[]) {
+      if(item.tick>newest && item.tick<tick && item.data.length===32)samples[item.tick%columns]=item
+    }
     newest = tick
     samples[tick % columns] = {tick, data: Float32Array.from(activations)}
     text('channels', activations.length + ' channels')
@@ -159,7 +168,7 @@ function writeSequence(steps, step, complete) {
     return item
   }))
   const target = steps[step]
-  text('current', complete ? 'Rehearsal complete'
+  text('current', complete ? (steps.at(-1)==='Launch'?'Final hold complete':'Rehearsal complete')
     : target ? 'Step ' + (step + 1) + ' of ' + steps.length + ' / ' + target : 'Waiting for the first target…')
 }
 
@@ -222,7 +231,7 @@ export function initUI({onExport, onPause, onRestart, onShuffle}) {
       byId('receipt-view').hidden = !receipt
       byId('receipt-note').hidden = Boolean(receipt)
       text('instruction', receipt?.instruction || 'Unavailable')
-      text('digest', receipt?.sha256 || 'Unavailable')
+      text('digest', receipt?.sha256 || receipt?.mint || 'Unavailable')
       text('receipt', receipt ? JSON.stringify(receipt, null, 2) : '')
     }
     const time = elapsed(t)

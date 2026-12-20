@@ -6,9 +6,10 @@ import { randomUUID, randomInt } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 export class Experiment {
-  constructor({publish=()=>{},fast=false}={}){
+  constructor({publish=()=>{},fast=false,beforeFinal=null}={}){
     this.publish=publish
     this.fast=fast
+    this.beforeFinal=beforeFinal
     this.control('restart')
   }
   push(){
@@ -16,6 +17,7 @@ export class Experiment {
   }
   log(text){this.state.events.push({t:this.state.t,text})}
   control(action){
+    if(this.beforeFinal&&this.state)throw Error('Operator runs cannot be restarted or controlled by viewers')
     if(action==='restart'||action==='shuffle'){
       if(action==='shuffle' && this.state.phase!=='complete')return
       this.order??=[0,1,2,3]
@@ -33,6 +35,11 @@ export class Experiment {
       this.image=null
       this.state={runId:randomUUID(),phase:'loading',mode:'live',t:0,step:0,clicks:0,attempt:1,steps:labels,events:[],x:0,y:0,speed:0,height:0,hold:0,activations:[],receipt:null}
       this.record={version:1,runId:this.state.runId,model:'SCAMPER walk_rear TaskTransfer_38',hz:100,order:this.order,trials:[]}
+      if(this.beforeFinal){
+        this.state.mode='launch'
+        this.state.steps=[...labels.slice(0,-1),'Launch']
+        this.record.mode='launch'
+      }
     } else if(action==='pause'&&this.state.phase==='running'){
       this.state.phase='paused'
     } else if(action==='resume'&&this.state.phase==='paused'){
@@ -60,7 +67,7 @@ export class Experiment {
         }
       }
     }catch(e){
-      console.error(e)
+      if(!this.beforeFinal)console.error(e)
       this.state.error='Run stopped. '+e.message.split('\n')[0].slice(0,124)
       this.state.phase='error'
       this.engine?.close()
@@ -68,6 +75,7 @@ export class Experiment {
       await this.computer?.close().catch(()=>{})
       this.computer=null
       this.push()
+      if(this.beforeFinal)throw e
     }finally{this.busy=false}
   }
   async doRun(epoch){
@@ -75,12 +83,22 @@ export class Experiment {
     const check=()=>{if(epoch!==this.epoch)throw Error('Restarted')}
     const ready=async()=>{check();while(s.phase==='paused'){await sleep(40);check()}}
     const picture=async()=>{const next=await chrome.screenshot();check();this.image=next}
-    await chrome.reset(record.order)
+    await chrome.reset(record.order,Boolean(this.beforeFinal))
     await picture()
     check()
     let ticks=0
     this.log(record.order.join('')==='0123'?'Isolated Chrome ready':'Field positions shuffled')
     for(let i=0;i<fields.length;i++){
+      if(this.beforeFinal&&i===fields.length-1){
+        // Request a fresh blockhash only after the first five reaches.
+        this.log('Waiting for wallet review')
+        s.phase='paused'
+        this.push()
+        await this.beforeFinal({runId:s.runId,clicks:s.clicks,draft:record.draft})
+        check()
+        s.phase='running'
+        this.log('Wallet approved · final hold required')
+      }
       const box=await chrome.button(i)
       check()
       for(let attempt=1;;attempt++){
@@ -93,7 +111,7 @@ export class Experiment {
         await ready()
         record.trials.push(trial)
         Object.assign(s,{step:i,attempt,hold:0,pose:init,...metrics(init,point(init.joints.skull))})
-        this.log(labels[i]+(attempt===1?' target active':' · retry '+attempt))
+        this.log(s.steps[i]+(attempt===1?' target active':' · retry '+attempt))
         this.push()
         if(!this.fast)await sleep(180)
         let held=0, deadline=performance.now()
@@ -120,6 +138,7 @@ export class Experiment {
         if(held<100){
           this.log('Hold missed · no click')
           this.push()
+          if(this.beforeFinal&&i===fields.length-1)throw Error('Final hold missed. Approval cancelled.')
           if(!this.fast)await sleep(240)
           continue
         }
@@ -133,10 +152,15 @@ export class Experiment {
         check()
         trial.click=trace.clicks.at(-1)
         s.clicks=trace.clicks.length
-        this.log(labels[i]+' clicked')
+        this.log(s.steps[i]+' clicked')
+        if(i===4)record.draft=trace.draft
         if(i<3)this.log('Script typed “'+words[i]+'”')
         if(i===3)this.log('Local artwork selected')
-        if(i===fields.length-1){
+        if(i===fields.length-1&&this.beforeFinal){
+          record.draft=trace.draft
+          s.phase='complete'
+          this.log('Final click captured · verifying the run')
+        }else if(i===fields.length-1){
           const receipt=await rehearse()
           if(!verifyReceipt(receipt)||trace.draft.name!==receipt.name||trace.draft.symbol!==receipt.symbol)throw Error('Receipt mismatch')
           record.draft=trace.draft

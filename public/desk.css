@@ -5,3 +5,5 @@
 #desktop .rat-pointer{position:absolute;pointer-events:none;transform:translate(-7%,-6%);transform-origin:7% 6%;width:5%;height:auto;filter:drop-shadow(0 2px 2px var(--pointer-shade))}
 .rat-pointer svg{display:block}
 .gpu-error{display:grid;place-items:center;padding:20px;text-align:center}
+#broadcast{overflow-wrap:anywhere;line-height:1.5}
+#broadcast a{text-decoration:underline;text-underline-offset:3px}

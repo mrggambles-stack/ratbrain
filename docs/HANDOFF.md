@@ -1,6 +1,6 @@
 # Ratbrain project notes
 
-The local `main` branch tracks the private [GitHub repository](https://github.com/mrggambles-stack/ratbrain). Keep the repository private until the owner requests a public release. The experiment is an offline rehearsal. No coin has been created or authorized.
+The local `main` branch tracks the [public GitHub repository](https://github.com/mrggambles-stack/ratbrain). The [public site](https://ratbrain.mrggambles.workers.dev/) is read-only. Publishing the site and code does not authorize creating a token.
 
 ## Open and inspect
 
@@ -10,15 +10,23 @@ The local `main` branch tracks the private [GitHub repository](https://github.co
 - Cursor motion and hold decisions use model outputs. Goal order, cue placement, typing and artwork are scripted. Preserve those distinctions in public copy.
 - The local [Solana fixture](../solana/README.md) includes inert accounts and a deliberately invalid metadata URL. It is unsuitable for submission.
 
-## Proposed launch flow
+## Operator workflow
 
-This is a design proposal. The repository contains no live launcher. Keep any future operator controls separate from the observer site, its downloadable source bundle and its restart and shuffle actions.
+The local desk can submit a real creation transaction. Use **Open Launch Desk.cmd** on the configured PC. The HTTP service binds to loopback on port 4740. Connecting a compatible Solana wallet supplies its public address. There is no HTTP action to authorize the launch. Keep the local authorization command, broadcast credential, run journal and signing session off the public site.
+
+On a fresh checkout follow the rehearsal setup first. Install with `npm --prefix issuer ci --ignore-scripts`, `npm --prefix desk ci --ignore-scripts`, then `npm --prefix desk run build`. The app uses the public Solana RPC by default. Set the local process variable `RAT_SOLANA_RPC` to an HTTPS endpoint if needed. Never put an RPC key in the HTML or repository. A separate operator must configure their own feed, metadata and creator terms before using a fork.
+
+Only after an explicit request, the operator can run `node operator/authorize.mjs --approve-one-create PUBLIC_CREATOR_ADDRESS` with the exact connected wallet. This starts the first five reaches, then prompts for transaction review. Creation is SOL-paired with no initial buy, no optional modes and the connected wallet as creator. The preflight limit is 0.02 SOL including fees and account deposits. This is an application simulation check, not a spending limit enforced by the chain.
 
 1. Confirm the name, ticker, description, image, optional links, pair, creator fee destination, reward mode, initial purchase and total spending limit. Verify the connected wallet's public address. Never request a recovery phrase or private key.
 2. Prepare durable metadata and a fresh mint for a separate operator session. Build a single creation transaction with the official Pump SDK. Recheck current program requirements and permissions first. Decode the actual accounts, metadata, options and costs for review.
 3. Simulate without broadcasting. Show the operator how much SOL is needed and any failures. Test expiry, missed holds, lost connections, duplicate events and restarts with a mock transport.
-4. Only after explicit launch authorization, obtain local signatures for the reviewed transaction. Keep it private and short-lived. Require the same run's final hold before allowing a single submission. A miss, change, expiry or restart cancels the attempt. Never let a viewer release a transaction.
+4. Only after explicit launch authorization, obtain local signatures for the reviewed transaction. Keep it private and short-lived. Require the same run's final hold before allowing a single submission. A final miss, change, expiry or restart cancels the attempt. Never let a viewer release a transaction.
 5. Verify the transaction outcome and mint on Solana. Resolve uncertain outcomes before any retry. Keep the movement trace, mint address and public transaction signature together. Record what the controller, script and wallet each did.
+
+Before any send the desk writes `.operator/attempt.json` with exclusive creation. A restarted desk only checks this recorded signature and never resends. Treat any uncertain outcome as unresolved. Do not remove the journal. Inspect the finalized transaction, mint and blockhash status independently. Signed bytes and wallet credentials are never written to the journal.
+
+For a no-network end-to-end test use `npm run test:wallet`. Its test account is created in memory and the fake connection has no send method. It runs the real Chrome and MuJoCo components, verifies the wallet response, cancels a review, simulates one send and checks the restart lock.
 
 See [Pump coin creation](https://github.com/pump-fun/pump-public-docs/blob/main/docs/instructions/COIN_CREATION.md), [fees](https://pump.fun/docs/fees), [platform terms](https://pump.fun/docs/terms-and-conditions) and [Solana simulation](https://solana.com/developers/docs/rpc/http/simulatetransaction).
 

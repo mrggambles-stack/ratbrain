@@ -9,8 +9,14 @@ export async function openComputer(){
   page.setDefaultTimeout(4000)
   return {
     close:()=>browser.close(),
-    async reset(order){
+    async reset(order,launch=false){
       await page.goto(url)
+      if(launch)await page.evaluate(()=>{
+        document.querySelector('header small').textContent='Operator / Solana'
+        document.getElementById('arm').textContent='Launch on Pump.fun →'
+        document.getElementById('status').textContent='Requires wallet approval and a hold'
+        document.documentElement.dataset.launch='true'
+      })
       await page.evaluate(ids=>{
         const rows=[...document.querySelectorAll('main > label, main > .row')]
         const footer=document.querySelector('main > section')

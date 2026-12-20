@@ -1,4 +1,7 @@
 * text=auto eol=lf
 *.cmd text eol=crlf
 *.npz binary
+*.bin binary
+*.png binary
+*.gif binary
 *.woff2 binary

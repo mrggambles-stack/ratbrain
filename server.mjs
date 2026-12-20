@@ -10,7 +10,7 @@ const dir=fileURLToPath(new URL('./',import.meta.url))
 function list(root,path=''){
   const abs=join(root,path)
   return readdirSync(abs,{withFileTypes:true}).flatMap(e=>{
-    if(e.name.startsWith('.')||e.name==='node_modules'||e.name==='__pycache__')return []
+    if(e.name.startsWith('.')||e.name==='node_modules'||e.name==='__pycache__'||e.name==='dist')return []
     const key=(path?path+'/':'')+e.name
     return e.isDirectory()?list(root,key):e.isFile()?[key]:[]
   })
@@ -18,7 +18,8 @@ function list(root,path=''){
 const sources=()=>{
   const files={}
   const top=['.gitignore','.gitattributes','README.md','LICENSE','NOTICE.md','server.mjs','package.json','package-lock.json','Start Ratbrain.cmd','docs/experiment.png','solana/.gitignore']
-  for(const sub of ['public','computer','simulation','solana','tests','tools','docs']){
+  top.push('docs/reach.gif','site/artwork.png','site/replay.bin','issuer/.npmrc','desk/.gitignore','Open Launch Desk.cmd','Start Explorer.cmd')
+  for(const sub of ['public','computer','simulation','solana','tests','tools','docs','site','issuer','operator','desk','explore']){
     if(existsSync(join(dir,sub)))top.push(...list(dir,sub).filter(key=>/\.(m?js|cjs|json|html|css|txt|md|py|npz|xml|svg|woff2|ps1)$|LICENSE-SCAMPER$/.test(key)))
   }
   for(const key of top)if(existsSync(join(dir,key)))files['ratbrain/'+key]=readFileSync(join(dir,key))

@@ -1,0 +1,131 @@
+/* Hallmark • theme: existing lab • genre: modern-minimal • scope: data view • signature: two learned signals merge into 38 motor commands */
+/* Critique: Keep the diagram on the experiment surface and put exact stage readings on demand. */
+.movement-net {
+  grid-column: 1 / -1;
+  min-width: 0;
+  container-type: inline-size;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 16px;
+}
+.movement-net .instrument-title h2 { text-wrap: balance; }
+.nn-toolbar,
+.nn-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.nn-toolbar { min-height: 44px; }
+.nn-time,
+.nn-value {
+  font: 12px/1.5 var(--mono);
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}
+.nn-freeze {
+  min-height: 44px;
+  min-width: 56px;
+  text-align: right;
+  color: var(--ink);
+  font-weight: 510;
+  text-decoration: underline;
+  text-decoration-color: var(--subtle);
+  text-underline-offset: 3px;
+}
+.nn-flow {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 9% minmax(0,1.08fr);
+  grid-template-rows: 72px 72px;
+  align-items: center;
+}
+.nn-stage {
+  display: grid;
+  grid-template-columns: minmax(112px, 28%) 44px minmax(0,1fr);
+  align-items: center;
+  gap: 6%;
+  width: 100%;
+  min-width: 0;
+  min-height: 64px;
+  text-align: left;
+  border-radius: var(--control);
+  padding-inline: 12px;
+}
+.nn-stage:first-child { grid-area: 1 / 1; }
+.nn-stage:nth-child(2) { grid-area: 2 / 1; }
+.nn-stage:nth-child(3) { grid-area: 1 / 3 / 3 / 4; min-height: 88px; }
+.nn-stage[data-detail]:enabled { background: var(--idle); }
+.nn-stage[aria-pressed="true"] .nn-name { font-weight: 700; }
+.nn-stage:enabled:active { transform: none; background: var(--line); }
+.nn-name {
+  display: inline-flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.nn-name span {
+  color: var(--subtle);
+  font-size: 12px;
+  font-weight: 400;
+}
+.nn-dots { width: 44px; height: 48px; fill: var(--accent); }
+.nn-bars { width: 100%; height: 52px; display: block; overflow: visible; fill: none; stroke-width: .67; }
+.nn-stage:nth-child(3) .nn-bars { height: 76px; }
+.nn-zero { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.nn-plus { stroke: var(--accent); }
+.nn-minus { stroke: var(--ink); }
+.nn-merge {
+  grid-area: 1 / 2 / 3 / 3;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+.nn-merge > * { grid-area: 1 / 1; }
+.nn-merge svg { width: 100%; height: 100%; stroke: var(--subtle); fill: none; }
+.nn-merge path { vector-effect: non-scaling-stroke; }
+.nn-merge span {
+  display: grid;
+  place-items: center;
+  box-sizing: content-box;
+  inline-size: 22px;
+  aspect-ratio: 1;
+  background: var(--paper);
+  border: 1px solid var(--subtle);
+  border-radius: 50%;
+  font: 16px/1 var(--mono);
+  color: var(--ink);
+}
+.nn-info { margin-top: 8px; color: var(--subtle); font-size: 13px; line-height: 1.5; }
+.nn-caption { text-wrap: pretty; }
+.nn-value { color: var(--ink); white-space: pre-wrap; }
+.movement-net[data-waiting] :is(.nn-dots,.nn-bars) { visibility: hidden; }
+@media (hover:hover) and (pointer:fine) {
+  .nn-freeze:enabled:hover { color: var(--signal); text-decoration-color: currentColor; }
+}
+@container (max-width: 57rem) {
+  .nn-stage { grid-template-columns: minmax(102px, 28%) 38px minmax(0,1fr); gap: 4%; padding-inline: 4px; }
+  .nn-dots { width: 38px; }
+  .nn-info { flex-direction: column; gap: 4px; align-items: stretch; min-height: 42px; }
+}
+@container (max-width: 43rem) {
+  .nn-flow { display: flex; flex-direction: column; gap: 8px; }
+  .nn-stage:nth-child(3) { min-height: 64px; }
+  .nn-stage:nth-child(3) .nn-bars { height: 56px; }
+  .nn-merge { display: none; }
+  .nn-name { font-size: 13px; }
+  .nn-info { font-size: 12px; min-height: 58px; }
+  .nn-toolbar { gap: 8px; }
+}
+@container (max-width: 25rem) {
+  .movement-net .instrument-title h2 { font-size: 14px; }
+  .nn-freeze { min-width: 50px; }
+  .nn-stage { grid-template-columns: 96px 32px minmax(0,1fr); gap: 12px; }
+  .nn-dots { width: 32px; }
+}
+@container (max-width: 21rem) {
+  .movement-net .instrument-title h2 svg { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nn-stage,.nn-freeze { transition: none; }
+}

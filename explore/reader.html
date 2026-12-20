@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="The isolated article reader for a simulated rat.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Ratbrain reader</title>
+<style>
+/* Hallmark • theme: custom lab • genre: modern-minimal • shape: app screen • signature: the physical rat targets links on a fixed 500 × 340 desktop */
+@font-face{font-family:Schibsted;src:url('../public/fonts/schibsted.woff2') format('woff2');font-weight:400 900;font-display:swap}
+@font-face{font-family:Plex;src:url('../public/fonts/plex.woff2') format('woff2');font-display:swap}
+:root{
+ color-scheme:dark;
+ --ink:#f5fafd;--paper:#101720;--muted:#adc1cf;--body:#d9e5ec;--edge:#34404d;--chrome:#171f28;
+ --accent:#95ddf4;--hover:#253542;--clear:transparent;--mono:Plex,monospace;--text:Schibsted,Arial,sans-serif
+}
+*{box-sizing:border-box}
+body,html{margin:0;overflow-x:clip;scrollbar-width:none}
+body{background:var(--paper);font:460 16px/24px var(--text);color:var(--body);letter-spacing:-.18px}
+header,footer,aside{position:fixed;background:var(--chrome);color:var(--ink)}
+header,footer,.target{display:flex;align-items:center}
+header,footer{left:0;right:0;z-index:1;gap:8px;padding:0 16px}
+header{height:44px;top:0;border-bottom:1px solid var(--edge);color:var(--ink);font:13px var(--mono)}
+footer{height:32px;bottom:0;border-top:1px solid var(--edge);justify-content:space-between;font:500 12px var(--text);color:var(--muted)}
+#position{font:12px var(--mono)}
+#address{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mode{margin-left:auto;flex:none;color:var(--muted);font:500 13px var(--text)}
+#mode[data-offline=true]{color:var(--accent)}
+svg{flex:none}
+/* Align the text grid with 24 px wheel increments and both fixed edges. */
+main{padding:56px 20px 32px 16px;margin-right:184px}
+h1{font:690 27px/28px var(--text);letter-spacing:-.85px;color:var(--ink);margin:0 0 8px;text-wrap:balance;overflow-wrap:break-word;min-width:0}
+h1.long{font-size:23px;line-height:24px;margin-bottom:12px}
+p{margin:0;overflow-wrap:anywhere;text-wrap:pretty}
+p+p{margin-top:24px}
+aside{right:0;width:184px;top:44px;bottom:32px;border-left:1px solid var(--edge);padding:0 12px}
+h2{font:550 12px var(--text);color:var(--muted);margin:0;height:24px;padding:8px 8px 0}
+.target{width:100%;height:48px;margin:0 0 4px;gap:12px;padding:0 8px;flex-direction:row-reverse;justify-content:flex-end;border-radius:6px;
+ background:var(--clear);border:0;color:var(--ink);font:560 15px/1.15 var(--text);text-align:left;letter-spacing:-.2px;
+ text-decoration:none;overflow-wrap:anywhere;cursor:pointer;touch-action:manipulation}
+.target:hover{background:var(--hover)}
+.target:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.target:active{background:var(--edge)}
+.target:disabled{color:var(--muted);cursor:default}
+.target span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.target[data-target=true]{background:var(--hover);color:var(--ink);box-shadow:inset 3px 0 var(--accent)}
+.target[data-target=true] svg{color:var(--accent)}
+#actions{border-top:1px solid var(--edge);margin-top:20px;padding-top:4px}
+#actions .target{height:44px}
+@media (prefers-reduced-motion:no-preference){.target{transition:background-color 135ms,color 135ms}}
+</style>
+</head>
+<body>
+<header>
+  <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="10" cy="10" r="8.5"/><ellipse cx="10" cy="10" rx="3.5" ry="8.5"/><path d="M2 10h16"/></svg>
+  <span id="address"></span><span id="mode"></span>
+</header>
+<main><h1></h1></main>
+<aside>
+  <h2>Next page</h2>
+  <nav aria-label="Available destinations"></nav>
+  <div id="actions"><button class="target" id="wheel" type="button">Scroll down<svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 2v13m-5-5 5 5 5-5"/></svg></button></div>
+</aside>
+<footer><span id="credit"></span><span id="position"></span></footer>
+</body>
+</html>

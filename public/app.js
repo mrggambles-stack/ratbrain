@@ -1,5 +1,11 @@
 import {initUI} from './ui.js'
 import {mountRat} from './rat/view.js'
+import {observer} from './observer.js'
+import {mountNetwork} from './network.js'
+import {specimen} from './specimen.js'
+
+const updateNetwork=mountNetwork(document.getElementById('neural'))
+try{specimen(document.getElementById('specimen'))}catch{document.getElementById('specimen').classList.add('still')}
 
 const stage=document.getElementById('desktop')
 const monitor=new Image()
@@ -8,16 +14,17 @@ monitor.className='screen'
 const pointer=document.createElement('div')
 pointer.className='rat-pointer'
 pointer.setAttribute('aria-hidden','true')
-pointer.innerHTML='<svg viewBox="0 0 32 36" width="100%" height="100%" fill="#fb5c34" stroke="#fff" stroke-linejoin="round" stroke-width="1.8"><path d="M2 2v27l7-7 5 11 5-2-5-11h11Z"/></svg>'
+pointer.innerHTML='<svg viewBox="0 0 32 36" width="100%" height="100%" fill="#97eaff" stroke="#0c222e" stroke-linejoin="round" stroke-width="1.8"><path d="M2 2v27l7-7 5 11 5-2-5-11h11Z"/></svg>'
 stage.append(monitor,pointer)
 let state, last, current, received=0, renderPending=false, animal
 const control=async action=>{
+  if(watch)return watch.control(action)
   try{
     const r=await fetch('/'+action,{method:'POST',headers:{'X-Ratbrain':'1'}})
     if(!r.ok)throw Error()
   }catch{draw({...state,phase:'error',error:'Couldn’t reach the local experiment.'})}
 }
-const draw=initUI({onRestart:()=>control('restart'),onShuffle:()=>control('shuffle'),onPause:()=>control(state?.phase==='paused'?'resume':'pause'),onExport:()=>location.assign('/run.json')})
+const draw=initUI({onRestart:()=>control('restart'),onShuffle:()=>control('shuffle'),onPause:()=>control(state?.phase==='paused'?'resume':'pause'),onExport:()=>watch ? watch.download() : location.assign('/run.json')})
 try{animal=mountRat(document.querySelector('#rat-view'))}catch{
   const el=document.querySelector('#rat-view')
   el.className='gpu-error'
@@ -47,10 +54,8 @@ function render(now){
   if(u<1)next()
 }
 window.addEventListener('hashchange',next)
-const feed=new EventSource('/events')
-feed.onmessage=e=>{
-  const s=JSON.parse(e.data)
-  if(s.screen)monitor.src='data:image/png;base64,'+s.screen
+function renderData(s){
+  if(s.screen&&s.screen!==state?.screen)monitor.src='data:image/png;base64,'+s.screen
   if(s.pose){
     const same=state&&s.step===state.step&&s.attempt===state.attempt&&s.runId===state.runId
     last=same?current:null
@@ -61,7 +66,14 @@ feed.onmessage=e=>{
   }
   if(s.phase==='loading')monitor.removeAttribute('src')
   pointer.hidden=!s.pose||s.phase==='complete'
+  updateNetwork(s)
+  if(!document.documentElement.hasAttribute('data-spectator'))document.getElementById('source-state').textContent='Local rehearsal'
   draw(s)
   state=s
 }
-feed.onerror=()=>{draw({...state,phase:'error',error:'Local connection interrupted. Reconnecting…'})}
+const watch=document.documentElement.hasAttribute('data-spectator')?observer(renderData):null
+if(!watch){
+  const feed=new EventSource('/events')
+  feed.onmessage=e=>renderData(JSON.parse(e.data))
+  feed.onerror=()=>{draw({...state,phase:'error',error:'Local connection interrupted. Reconnecting…'})}
+}

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 392" width="830" height="392">
+  <title>Consecutive samples on target in row four</title>
+  <desc>One hundred consecutive samples are required. Both recordings show the same first attempt and retry.</desc>
+  <rect width="830" height="392" rx="10" fill="#fafaf8"/>
+  <g font-family="Arial, sans-serif" font-size="16" fill="#181816">
+    <g transform="translate(0 0)">
+      <text x="58" y="32" font-size="20" font-weight="700">Attempt 1</text>
+      <text x="798" y="32" text-anchor="end" font-size="19" fill="#181816">86 samples · no click</text>
+      <path d="M58 58H798" stroke="#65635f" stroke-dasharray="6 5"/>
+      <path d="M58 108H798 M58 158H798" stroke="#deded9"/>
+      <g fill="#65635f" text-anchor="end">
+        <text x="48" y="63">100</text>
+        <text x="48" y="113">50</text>
+        <text x="48" y="163">0</text>
+      </g>
+      <g fill="#65635f" text-anchor="middle"><text x="58" y="181">0s</text><text x="206" y="181">1s</text><text x="354" y="181">2s</text><text x="502" y="181">3s</text><text x="650" y="181">4s</text><text x="798" y="181">5s</text></g>
+      <polyline points="58.00,158 293.32,158 420.60,72 422.08,158 565.64,158 567.12,157 568.60,158 571.56,158 573.04,157 574.52,158 642.60,158 726.96,101 728.44,158 798.00,158" fill="none" stroke="#181816" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="420.60" cy="72" r="5" fill="#181816"/>
+    </g>
+    <g transform="translate(0 192)">
+      <text x="58" y="32" font-size="20" font-weight="700">Attempt 2</text>
+      <text x="798" y="32" text-anchor="end" font-size="19" fill="#b63210">101 samples · click</text>
+      <path d="M58 58H798" stroke="#65635f" stroke-dasharray="6 5"/>
+      <path d="M58 108H798 M58 158H798" stroke="#deded9"/>
+      <g fill="#65635f" text-anchor="end">
+        <text x="48" y="63">100</text>
+        <text x="48" y="113">50</text>
+        <text x="48" y="163">0</text>
+      </g>
+      <g fill="#65635f" text-anchor="middle"><text x="58" y="181">0s</text><text x="206" y="181">1s</text><text x="354" y="181">2s</text><text x="502" y="181">3s</text><text x="650" y="181">4s</text><text x="798" y="181">5s</text></g>
+      <polyline points="58.00,158 305.16,158 454.64,57" fill="none" stroke="#b63210" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="454.64" cy="57" r="5" fill="#b63210"/>
+    </g>
+  </g>
+</svg>

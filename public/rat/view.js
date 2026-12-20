@@ -34,8 +34,8 @@ function laboratory(scene) {
         vec2 uv=gl_FragCoord.xy;
         float grain=fract(52.982*fract(dot(uv,vec2(.06711056,.00584))))-.5;
         float sky=smoothstep(-185.,280.,dot(xy,normalize(vec2(-.59,.91))));
-        vec3 c=mix(vec3(.986,.974,.947),vec3(.8,.8,.78),sky);
-        c=c*(vec3(.36,.33,.29)+vec3(.64,.67,.71)*exp(-occlusion))+grain*.011;
+        vec3 c=mix(vec3(.24,.285,.328),vec3(.062,.085,.12),sky);
+        c=c*(vec3(.18,.19,.20)+vec3(.82,.81,.80)*exp(-occlusion))+grain*.014;
         gl_FragColor=vec4(c,1.);
       }`
   }))
@@ -107,7 +107,7 @@ function cameraRig(camera) {
  */
 export function mountRat(container){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(22.5,1,2,6000)
-  scene.background=new T.Color(0xccccc7)
+  scene.background=new T.Color(0x10161f)
   const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'})
   const canvas=renderer.domElement
   canvas.style.cssText='display:block;width:100%;height:100%;pointer-events:none'

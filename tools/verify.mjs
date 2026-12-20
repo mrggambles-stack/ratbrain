@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { verifyReceipt } from '../solana/index.mjs'
 import { fields,words,point,target,track } from '../computer/control.mjs'
 
-export function verifyRun(record) {
+export function verifyMovement(record) {
   assert.equal(record.version,1)
   assert.equal(record.hz,100)
   assert.equal(record.phase,'complete')
@@ -46,10 +46,40 @@ export function verifyRun(record) {
   const byY=record.trials.filter(t=>t.attempt===1).slice(0,4).sort((a,b)=>a.box.y-b.box.y)
   assert.deepEqual(byY.map(t=>fields.indexOf(t.control)),record.order)
   assert.deepEqual(record.draft,{name:words[0],symbol:words[1],description:words[2],artwork:'ratbrain.svg'})
-  verifyReceipt(record.receipt)
   return {clicks:step,seconds:tick/100,trials:record.trials.length}
+}
+export function verifyRun(record){
+  if(record.mode==='explore'){
+    const trial=record.reach
+    assert.equal(trial.runId,record.runId)
+    const {goal,box,heads,hit,id}=trial
+    assert.ok(Number.isInteger(trial.attempt)&&trial.attempt>=1&&trial.attempt<=3)
+    const choices=trial.attempt===3?[5]:[1,3]
+    assert.ok(choices.some(i=>target(box,i).every((v,k)=>v===goal[k])))
+    assert.ok(heads.length&&heads.length<=500&&heads.length%4===0)
+    let count=0
+    for(let i=0;i<heads.length;i+=4){
+      const block=heads.slice(i,i+4)
+      assert.ok(block.every(p=>p.length===3&&p.every(Number.isFinite)))
+      count=track(count,goal,box,block)
+      assert.ok(count<100 || (hit&&i+4===heads.length),'Unexplained hold')
+    }
+    assert.equal(count,trial.held)
+    if(hit){
+      assert.ok(count>=100&&hit.trusted===true&&hit.id===id)
+      assert.deepEqual([hit.x,hit.y],point(heads.at(-1)))
+      assert.equal(hit.kind,id==='wheel'?'scroll':'link')
+    }else assert.equal(heads.length,500)
+    return {event:hit?.kind||'miss',samples:heads.length,held:count}
+  }
+  const result=verifyMovement(record)
+  if(record.mode==='launch'){
+    assert.equal(record.trials.filter(t=>t.control==='arm').length,1)
+    assert.equal(record.receipt,null)
+  }else verifyReceipt(record.receipt)
+  return result
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
   if(!process.argv[2])throw Error('Pass an exported run.json file')
-  console.log('Rehearsal consistent',verifyRun(JSON.parse(readFileSync(process.argv[2]))))
+  console.log('Movement consistent',verifyRun(JSON.parse(readFileSync(process.argv[2]))))
 }

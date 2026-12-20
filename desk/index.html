@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#fafaf8">
+  <meta name="description" content="Local controls for reviewing a Ratbrain creation transaction and following the rat through its run.">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Ratbrain | Launch desk</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/schibsted.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/desk.css">
+  <script type="module" src="/desk.js"></script>
+</head>
+<body>
+  <a class="skip" href="#controls">Skip to launch controls</a>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20.6 14.4A9 9 0 0 1 9.6 3.4a9 9 0 1 0 11 11Z"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M6.3 17.7l-1.4 1.4m14-14-1.4 1.4"/></symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="wallet" viewBox="0 0 24 24"><path d="M18 7V4a1 1 0 0 0-1-1L5 5a2.5 2.5 0 0 0-2 2.5V18a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2m0-5V9a2 2 0 0 0-2-2H4"/><path d="M21 11h-5a2.5 2.5 0 0 0 0 5h5z"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap mast">
+      <div class="brand" translate="no"><img src="/mark.svg" width="42" height="34" alt="">ratbrain</div>
+      <span id="network">Local desk</span>
+      <button class="icon" id="theme" aria-label="Switch to dark mode"><svg aria-hidden="true"><use href="#moon"/></svg></button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="lead">
+      <h1>Launch desk</h1>
+      <a id="watch" target="_blank" rel="noopener noreferrer" hidden>
+        <svg aria-hidden="true"><use href="#eye"/></svg>Watch the rat<span class="sr"> in a new tab</span>
+      </a>
+    </div>
+    <noscript>Enable JavaScript to connect a wallet. No action is available while it is off.</noscript>
+    <div class="layout">
+      <section aria-labelledby="token">
+        <div class="profile">
+          <img src="/artwork.png" alt="Ratbrain token artwork" width="112" height="112" fetchpriority="high" id="art">
+          <div>
+            <h2 id="token" translate="no">Ratbrain <span>$RATBRAIN</span></h2>
+            <p id="description"></p>
+          </div>
+        </div>
+        <dl class="config">
+          <div><dt>Launchpad</dt><dd>Pump.fun</dd></div>
+          <div><dt>Pair</dt><dd>RATBRAIN / SOL</dd></div>
+          <div><dt>Initial buy</dt><dd>0 SOL</dd></div>
+          <div><dt>Mayhem mode</dt><dd>Off</dd></div>
+          <div><dt>Creator fees</dt><dd>Creator wallet</dd></div>
+          <div><dt>Simulation limit</dt><dd id="limit">Checking…</dd></div>
+        </dl>
+        <div class="technical" id="uri-row" hidden>
+          <h3>Metadata</h3>
+          <a translate="no" id="uri" target="_blank" rel="noopener noreferrer"></a>
+        </div>
+      </section>
+      <section class="console" id="controls" tabindex="-1" aria-labelledby="stage">
+        <ol id="steps" aria-label="Launch progress">
+          <li>Wallet</li><li>Review</li><li>Rat run</li><li>Solana</li>
+        </ol>
+        <div role="status" aria-atomic="true">
+          <h2 id="stage">Checking the desk…</h2>
+          <p id="guide">Waiting for the local server.</p>
+        </div>
+        <div id="creator-row" class="technical" hidden>
+          <h3>Creator wallet</h3><p id="creator" translate="no"></p>
+        </div>
+        <div id="mint-row" class="technical" hidden>
+          <h3>Mint address</h3><p id="mint" translate="no"></p>
+        </div>
+        <div id="review" hidden>
+          <dl class="costs">
+            <div><dt>Wallet balance</dt><dd id="balance"></dd></div>
+            <div><dt>Network fee</dt><dd id="fee"></dd></div>
+            <div><dt>Account deposits</dt><dd id="deposits"></dd></div>
+            <div><dt>Estimated total</dt><dd id="total"></dd></div>
+          </dl>
+          <p id="remaining"></p>
+        </div>
+        <div id="run" hidden>
+          <div class="telemetry"><span id="target"></span><span id="timing"></span></div>
+          <progress id="hold" aria-label="Time on target in seconds" value="0" max="1"></progress>
+          <p id="clicks"></p>
+        </div>
+        <div id="receipt" hidden>
+          <div class="technical"><h3>Transaction signature</h3><p id="signature" translate="no"></p></div>
+          <div class="actions"><a id="chain" target="_blank" rel="noopener noreferrer" hidden>View on Solana Explorer</a>
+            <a id="pump" target="_blank" rel="noopener noreferrer" hidden>Open on Pump.fun</a></div>
+        </div>
+        <p id="issue" role="alert" hidden></p>
+        <div class="actions" id="actions" hidden>
+          <button id="primary" class="primary" hidden><svg id="connect-icon" aria-hidden="true"><use href="#wallet"/></svg><span id="do"></span></button>
+          <button id="cancel" class="secondary" hidden>Cancel run</button>
+          <button id="disconnect" class="quiet" hidden>Disconnect</button>
+        </div>
+      </section>
+    </div>
+    <footer><svg aria-hidden="true"><use href="#lock"/></svg><span>Local controls. Only your wallet can approve a launch.</span></footer>
+  </main>
+  <dialog id="picker" aria-labelledby="picker-title">
+    <div class="dialog-head"><h2 id="picker-title">Choose a wallet</h2>
+      <button class="icon" id="close" aria-label="Close wallet selection"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+    </div>
+    <p id="picker-help" role="status"></p>
+    <div id="options"></div>
+  </dialog>
+</body>
+</html>

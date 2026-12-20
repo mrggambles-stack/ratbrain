@@ -11,6 +11,8 @@
   <link rel="preload" as="font" type="font/woff2" href="/fonts/plex.woff2" crossorigin>
   <link rel="stylesheet" href="/site.css">
   <link rel="stylesheet" href="/desk.css">
+  <link rel="stylesheet" href="/network.css">
+  <link rel="stylesheet" href="/studio.css">
   <script type="importmap">{"imports":{"three":"/vendor/three.module.js"}}</script>
   <script type="module" src="/app.js"></script>
 </head>
@@ -49,7 +51,19 @@
   <noscript><p class="wrap notice">Turn on JavaScript to watch the experiment. You can still read the research and download the source code.</p></noscript>
   <main id="content" class="wrap" tabindex="-1">
     <section class="surface" data-page="experiment" aria-labelledby="experiment-title">
-      <div class="lead">
+      <div class="plate">
+        <div class="plate-key specimen-no">Specimen 01<span>Virtual rat</span></div>
+        <div class="plate-key species">SCAMPER<span>Walk / rear</span></div>
+        <div id="specimen" role="img" aria-label="Rotating point cloud illustration of a laboratory rat in profile"></div>
+        <div class="specimen-type">RATBRAIN<span>Rattus norvegicus</span></div>
+        <div class="plate-key sample">38 actuators<span>100 Hz control</span></div>
+        <a class="plate-key read-state" href="#instruments"><span id="source-state">Connecting</span><span>View experiment ↓</span></a>
+      </div>
+      <div class="lead" id="instruments" tabindex="-1">
+        <div id="selector" hidden aria-label="Select experiment" role="group">
+          <button type="button" id="choose-web" aria-pressed="true">Explore</button>
+          <button type="button" id="choose-replay" aria-pressed="false">Rehearsal</button>
+        </div>
         <div>
           <h1 id="experiment-title">Solana launch rehearsal</h1>
           <p>A virtual rat steers the cursor. Holding its head on target for one second triggers a click.</p>
@@ -83,11 +97,22 @@
             <span id="coords" translate="no" aria-label="Cursor position"></span>
           </div>
           <div id="desktop"></div>
+          <div id="reading" hidden>
+            <a id="article" target="_blank" rel="noopener noreferrer"></a>
+            <span id="action"></span>
+          </div>
           <div class="sequence">
             <div class="progress-label"><span role="status" id="current">Waiting for the first target…</span><span id="clicks"></span></div>
             <ol id="steps" aria-label="Rehearsal steps"></ol>
           </div>
         </section>
+        <div id="drives" hidden>
+          <div class="motive"><span>Novelty</span><meter id="novelty" min="0" max="1"></meter><output id="v-novelty"></output></div>
+          <div class="motive"><span>Hunger</span><meter id="hunger" min="0" max="1"></meter><output id="v-hunger"></output></div>
+          <div class="motive"><span>Reward</span><meter id="reward" min="0" max="1"></meter><output id="v-reward"></output></div>
+          <span id="journey"></span>
+        </div>
+        <section id="neural" aria-label="Movement networks"></section>
         <section class="signals" aria-labelledby="signal-title">
           <div class="instrument-title">
             <h2 id="signal-title"><svg aria-hidden="true"><use href="#i-graph"/></svg>Motor activity</h2>
@@ -119,16 +144,22 @@
 
     <section class="surface reading" data-page="research" aria-labelledby="research-title">
       <div class="lead">
-        <h1 id="research-title">How the rat clicks</h1>
-        <p>The rat operates a local form in a separate, offline Chrome window. It has no access to your browser or wallet.</p>
+        <h1 id="research-title">From a rat’s gait to a mouse click</h1>
+        <p>A virtual rat walks to a target and stands up. Keep its head still for one second and the browser registers a click.</p>
       </div>
       <div class="paper">
         <article>
           <h2>Where the movements come from</h2>
-          <p>SCAMPER learns to move from recordings of real rats. It uses trained neural networks to control a simulated body in MuJoCo. The result models movement. It cannot tell us what a rat thinks or reconstruct a biological brain.</p>
+          <p>In 2024 a team from Harvard and Google DeepMind compared a virtual rat’s movement model with brain activity in real rats. Some patterns in the model helped predict what the researchers recorded.</p>
+          <p>Two years later, the SCAMPER team used 842 five-second clips of rat motion to train a controller. We run their walking and rearing model in MuJoCo. Three networks turn a target and a set of body measurements into 38 motor commands.</p>
+          <h2>What the mouse study adds</h2>
+          <p>On December 16, 2026, a <a href="https://www.nature.com/articles/s41586-026-11381-y">study in Nature</a> described the paths of about 25,000 individually reconstructed neurons across mouse brains. It maps how cells connect. Our rat uses a movement model trained on behaviour. The mouse atlas is background research and supplies no data to the controller.</p>
           <h2>What the rat controls</h2>
           <p>Each field or button starts a fresh trial. The simulation resets the rat’s pose and gives it a physical target. Its head position moves the cursor. A click needs one full second with the head on target and the pointer inside the right control. Moving away resets the timer.</p>
-          <p>The motor display shows 32 of the 38 commands sent to the simulated body. Each row follows one motor. Stronger color means a larger command in either direction. New samples appear on the right.</p>
+          <p>The motor display shows 32 of the 38 commands sent to the simulated body. Each row follows one motor. Stronger color means a larger command in either direction. The network view shows actual activation groups and the time spent computing a movement on the CPU.</p>
+          <h2>What draws it to a new page</h2>
+          <p>In exploration mode the rat browses a read-only selection of public articles. The software rewards new pages and fresh text. Revisits earn less. A simulated hunger signal builds over time, making a new destination more attractive. These are designed incentives. They do not represent a biological sensation or update the model’s weights.</p>
+          <p>The reader displays short excerpts with links to the original sources. Wikipedia excerpts are adapted from Wikipedia contributors under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. NASA pages link back to NASA Science.</p>
           <h2>What the software controls</h2>
           <p>We supply the targets, token details and order of the steps. After the rat clicks into a text field, the software checks that Chrome focused it, then types the preset words. The rat doesn’t read the screen or write the text.</p>
           <p>After a run, choose <strong>Shuffle</strong> to rearrange the four input rows and run the controller again. <strong>Restart</strong> keeps the same layout.</p>
@@ -137,6 +168,9 @@
         <aside>
           <h2>Research materials</h2>
           <ul class="references">
+            <li><a href="https://www.nature.com/articles/s41586-024-07633-4">Virtual rat study · 2024</a></li>
+            <li><a href="https://www.nature.com/articles/s41586-026-11381-y">Mouse circuits · 2026</a></li>
+            <li><a href="https://github.com/mrggambles-stack/ratbrain/blob/main/docs/research.md">Ratbrain’s research notes</a></li>
             <li><a href="https://aidansirbu.com/SCAMPER-site/">SCAMPER demonstrations</a></li>
             <li><a href="https://arxiv.org/abs/2610.27279">Research paper</a></li>
             <li><a href="https://github.com/asirbu77/SCAMPER">SCAMPER on GitHub</a></li>
@@ -178,7 +212,7 @@
         </article>
         <aside>
           <h2>What’s in the export</h2>
-          <p>The run JSON records the skull position 100 times per second, the target bounds and the browser inputs. Compare those timestamps to check each click.</p>
+          <p>The rehearsal JSON records skull position 100 times per second, the target bounds and the browser inputs. A live exploration export includes the latest recorded reach and recent activity.</p>
           <p>The receipt’s SHA-256 digest checks the fixed instruction. Repeating the same instruction produces the same digest, even when the rat takes a different path.</p>
           <a href="/source.zip" class="action secondary" download><svg aria-hidden="true"><use href="#i-download"/></svg>Download source</a>
         </aside>

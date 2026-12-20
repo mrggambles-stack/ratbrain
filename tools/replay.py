@@ -13,14 +13,15 @@ def replay(path):
     r = Rat()
     log = json.loads(Path(path).read_text(encoding='utf-8'))
     count=0
-    for i,trial in enumerate(log['trials']):
+    trials = [log['reach']] if log.get('mode')=='explore' else log['trials']
+    for i,trial in enumerate(trials):
         r.reset(trial['goal'])
         for n,head in enumerate(trial['heads']):
             r.step()
             if not np.allclose(r.head,head,rtol=0,atol=1.e-6):
                 raise ValueError(f'Trace diverges in trial {i+1} at sample {n+1}')
             count+=1
-    print(f'Reproduced {count} skull positions from {len(log["trials"])} trials')
+    print(f'Reproduced {count} skull positions from {len(trials)} trials')
 
 if __name__=='__main__':
     if len(sys.argv)!=2:

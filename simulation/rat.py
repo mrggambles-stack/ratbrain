@@ -6,6 +6,7 @@ import os
 for name in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
     os.environ[name] = '1'
 from pathlib import Path
+from time import perf_counter_ns
 import mujoco as mj
 import numpy as np
 
@@ -47,6 +48,8 @@ class Controller:
         with np.load(BASE / 'policy.npz', allow_pickle=False) as dataset:
             self.w = {k: np.ascontiguousarray(dataset[k], dtype=np.float32) for k in dataset}
         self.layers = {}
+        self.hidden = {}
+        self.outputs = None
         for net in ['1.params','prior_params','decoder_params']:
             self.layers[net] = []
             for i in range(4):
@@ -56,6 +59,7 @@ class Controller:
                                          self.w.get(ln+'.scale'),self.w.get(ln+'.bias')))
 
     def network(self, x, net):
+        hidden = self.hidden[net] = []
         for i,(weights,bias,scale,shift) in enumerate(self.layers[net]):
             x=x @ weights + bias
             if i == 3: return x
@@ -63,14 +67,38 @@ class Controller:
             if scale is not None:
                 c=x-x.mean()
                 x=c * (scale / np.sqrt(np.mean(c*c)+1e-6)) + shift
+            hidden.append(x)
 
     def __call__(self, obs):
         w = self.w
         norm = (obs - w['0.mean']) / w['0.std']
         p = (obs[-277:] - w['imitation_normalizer.proprioception.mean']) / w['imitation_normalizer.proprioception.std']
+        start = perf_counter_ns()
         action = np.tanh(self.network(norm, '1.params')[:16])
-        latent = action + self.network(p, 'prior_params')
-        return np.tanh(self.network(np.concatenate((latent,p)), 'decoder_params')[:38])
+        policy_end = perf_counter_ns()
+        prior = self.network(p, 'prior_params')
+        prior_end = perf_counter_ns()
+        latent = action + prior
+        motors = np.tanh(self.network(np.concatenate((latent,p)), 'decoder_params')[:38])
+        end = perf_counter_ns()
+        self.outputs = (action, prior, motors)
+        self.elapsed = (policy_end-start, prior_end-policy_end, end-prior_end)
+        return motors
+
+    def measure(self):
+        """Observe the latest CPU pass only when the display requests a pose.
+
+        Each group summarises one eighth of a hidden layer in model order.
+        Elapsed microseconds exclude observation, physics and the summaries.
+        """
+        if self.outputs is None:
+            return None
+        return dict(
+            us=[round(ns / 1000) for ns in self.elapsed],
+            hidden=[[np.abs(x.reshape(8, -1)).mean(axis=1).astype(float).round(4).tolist()
+                     for x in self.hidden[net]] for net in self.layers],
+            output=[x.astype(float).round(4).tolist() for x in self.outputs]
+        )
 
 class Rat:
     def __init__(self):
@@ -88,6 +116,7 @@ class Rat:
         mj.mj_forward(self.model, self.data)
         self.previous=np.zeros(38)
         self.held=0
+        self.ctrl.outputs=None
 
     def observation(self):
         d=self.data
@@ -122,4 +151,5 @@ class Rat:
         face=d.xmat[self.body['skull']].reshape(3,3)
         return dict(joints={n:d.xpos[i].round(6).tolist() for n,i in self.body.items()},
                     skullX=face[:,0].tolist(),nose=(self.head+face @ [.033,0,-.006]).tolist(),
-                    height=float(self.head[2]),activations=np.abs(d.ctrl[:32]).round(4).tolist())
+                    height=float(self.head[2]),activations=np.abs(d.ctrl[:32]).round(4).tolist(),
+                    network=self.ctrl.measure())
