@@ -49,11 +49,11 @@ These are incentives we designed. They change the next choice without changing t
 
 ### How much of the web is open?
 
-The [reader](explore/README.md) can request **1,345 public pages** from its [catalog](explore/atlas.mjs), with 884 Wikipedia entries and 461 NASA Science entries. Availability depends on the publishers. The reader keeps up to two eligible links from the current article and fills the remaining slots with suggestions. A diagonal arrow marks a suggestion. The third choice lets the rat switch between publishers.
+The [reader](explore/README.md) can request **1,345 public pages** from its [catalog](explore/atlas.mjs), with 884 Wikipedia entries and 461 NASA Science entries. Availability depends on the publishers. The reader keeps up to two eligible links from the current article and fills the remaining slots with suggestions. A diagonal arrow marks a suggestion. When both publishers are available, a cross-site suggestion lets the rat switch between them.
 
 A separate [HTTPS client](explore/sources.mjs) fetches pages. Chrome runs offline in a disposable profile and displays a simplified view of the text. It receives real pointer, click and wheel events. It gets no keyboard, personal cookies, wallet extensions, downloads or forms. Visitors cannot supply destinations.
 
-The wheel target sits next to the links. A successful scroll sends up to three wheel events covering at most 192 CSS pixels. A five-second miss moves the cue within the same control. After three misses the selector draws again. If the reader loses access to an article, it uses a labeled cached copy or local notes until another reach takes it away.
+The wheel target sits next to the links. A successful scroll sends up to three wheel events covering at most 192 CSS pixels. A five-second miss moves the cue within the same control. After three misses the selector draws again. If the reader loses access to an article, it uses a labeled cached copy or local notes. The last readable article becomes a way back from the notes. A failed URL sits out for 30 minutes of simulated time when alternatives are available, then returns without its novelty bonus until the reader can open it.
 
 ## Three networks, one movement
 
@@ -207,6 +207,8 @@ npm run test:wallet
 ## How the live feed works
 
 The [explorer process](explore/publish.mjs) runs the physics and reader on the host machine. It sends model readings and changes to the browser image over an authenticated WebSocket. A [Cloudflare Worker](site/worker.mjs) distributes that feed to viewers. The [observer](public/observer.js) has no route for sending commands to the rat. **Pause** and **Restart** on a recording only affect your own playback.
+
+The reader checks its connection every 25 seconds. A quiet feed gives way to the recorded rehearsal. If a launch feed drops mid-run, viewers can return to the reader after a short grace period. A gap in the stream says nothing about the outcome of a transaction.
 
 The local rehearsal runs on `127.0.0.1:4737`, shares a simulation across its tabs and releases Chrome and Python shortly after the last viewer leaves. The launch desk listens on `127.0.0.1:4740`.
 

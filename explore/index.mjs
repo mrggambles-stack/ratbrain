@@ -15,7 +15,7 @@ async function session({publish,signal,offline,random,onAction}){
   const runId=randomUUID()
   const reader=await openReader(signal,{offline})
   const motor=startEngine()
-  const drive=new Drive(random)
+  const drive=new Drive(random,reader.read.available)
   let article,options,action,caption='Opening a page',steps=[]
   let pose,screen,position=[0,0],events=[],lastInput=null
   let ticks=0,clicks=0,attempt=0,held=0,step=0,round=0

@@ -2,6 +2,21 @@ import { readFileSync } from 'node:fs'
 import { WebSocket } from 'ws'
 import { origin } from '../site/details.mjs'
 import { once } from 'node:events'
+
+// Keep the reader's outbound link observable even when it has no viewers.
+// The publisher supervisor reconnects a closed channel with the last screen.
+export function watchReader(socket){
+  let waiting=false
+  const timer=setInterval(()=>{
+    if(socket.readyState!==WebSocket.OPEN)return
+    if(waiting){socket.terminate();return}
+    waiting=true
+    socket.send('{"check":true}')
+  },25000)
+  timer.unref()
+  socket.on('message',data=>{if(String(data)==='ok')waiting=false})
+  socket.once('close',()=>clearInterval(timer))
+}
 export async function connectFeed(topic='launch'){
   const key=readFileSync(new URL('../.operator/publisher',import.meta.url),'utf8').trim()
   const socket=new WebSocket(origin.replace('https:','wss:')+'/publish?topic='+topic,{
@@ -10,13 +25,14 @@ export async function connectFeed(topic='launch'){
   let watching=topic!=='explore',last=0,lastImage,lastReach
   let skipped=[]
   socket.on('message',data=>{
-    if(String(data)==='watch'){watching=true;lastImage=null}
+    if(String(data)==='watch'){watching=true;lastImage=null;lastReach=null;skipped=[]}
     if(String(data)==='idle'&&topic==='explore')watching=false
   })
   try{
     const [ack]=await once(socket,'message',{signal:AbortSignal.timeout(12000)})
     if(String(ack)!=='ready')throw Error()
   }catch{socket.terminate();throw Error('The live feed is unavailable. Try again later.')}
+  if(topic==='explore')watchReader(socket)
   let image
   function frame(s){
     const {phase,mode,runId,t,step,clicks,attempt,steps,events,x,y,speed,height,hold,activations,pose,explore}=s

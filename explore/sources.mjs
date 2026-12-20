@@ -101,9 +101,9 @@ export function linksFrom(hrefs,base){
 }
 async function loadHTML(url,signal,backoff){
   if(!pages.has(url))throw Error('Outside the reading list')
-  const host=new URL(url).hostname
+  const source=pages.get(url).source
   const now=Date.now()
-  if((backoff.get(host)||0)>now)throw Error('Resting this source')
+  if((backoff.get(source)||0)>now)throw Error('Resting this source')
   const requestSignal=AbortSignal.any([signal,AbortSignal.timeout(timeout)])
   const response=await fetch(url,{
     method:'GET',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal:requestSignal,
@@ -112,7 +112,7 @@ async function loadHTML(url,signal,backoff){
   if([429,503,403].includes(response.status)){
     const delay=response.headers.get('retry-after')
     const ms=delay?(Number(delay)*1000||Date.parse(delay)-now):0
-    backoff.set(host,now+Math.max(60000,Number.isFinite(ms)?ms:0))
+    backoff.set(source,now+Math.max(60000,Number.isFinite(ms)?ms:0))
   }
   if(!response.ok || !response.headers.get('content-type')?.startsWith('text/html') || Number(response.headers.get('content-length'))>budget){
     await response.body?.cancel()
@@ -139,7 +139,7 @@ export function offlineArticle(url){
 
 export function readingList(parser,signal,{offline=false}={}){
   const cache=new Map(),backoff=new Map()
-  return async url=>{
+  const read=async url=>{
     const entry=pages.get(url)
     if(!entry)throw Error('Outside the reading list')
     if(offline)return offlineArticle(url)
@@ -160,4 +160,8 @@ export function readingList(parser,signal,{offline=false}={}){
       return offlineArticle(url)
     }
   }
+  // A cached article still opens during a publisher pause, even when a
+  // refresh is due. Only the reader decides whether to issue a request.
+  read.available=page=>!backoff.has(page.source)||backoff.get(page.source)<=Date.now()||cache.has(page.url)
+  return read
 }

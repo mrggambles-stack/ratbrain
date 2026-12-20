@@ -4,13 +4,15 @@ export function observer(show){
   const set=(id,value)=>{if(el(id).textContent!==value)el(id).textContent=value}
   let frames,record,clock=0,pause=false,i=0,timer,mode,manual=false,requested=false
   let lastExplorer,lastLaunch,lastUpdate=0,final=false,proof,latestEvidence
-  let lastScreen
+  let lastScreen,disconnected=0,outcome=null,release=false,lastStatus
+  const locked=()=>mode==='launch'&&!release
   const note=el('broadcast')
   const message=(line,result)=>{
     note.hidden=false
     note.replaceChildren(document.createTextNode(line))
-    if(result?.phase==='finalized'&&result.mint&&result.signature){
+    if(result?.signature){
       for(const [label,href] of [['View on Pump.fun','https://pump.fun/coin/'+result.mint],['View transaction','https://solscan.io/tx/'+result.signature]]){
+        if(label==='View on Pump.fun'&&(!result.mint||result.phase!=='finalized'))continue
         const a=document.createElement('a')
         a.textContent=label
         a.href=href
@@ -46,7 +48,8 @@ export function observer(show){
     monitor?.removeAttribute('src')
     if(monitor)monitor.alt=web?'Live article viewer in the isolated browser':'Token creation form in the isolated browser'
     if(!el('experiment-title').closest('section').hidden)document.title='Ratbrain | '+el('experiment-title').textContent
-    note.hidden=true
+    if(outcome)message(...outcome)
+    else note.hidden=true
   }
   const draw=()=>{
     if(!frames||mode!=='replay')return
@@ -59,7 +62,7 @@ export function observer(show){
     if(!end&&!pause)timer=setTimeout(draw,Math.max(8,frames[i+1].dt-wall))
   }
   const reset=()=>{
-    if((mode==='launch'&&!final)||!frames)return
+    if(locked()||!frames)return
     choose('replay')
     clearTimeout(timer)
     clock=performance.now()
@@ -86,12 +89,12 @@ export function observer(show){
   }
   function explore(data){
     if(!data.state.explore)return
+    if(data.state.runId!==lastExplorer?.state.runId){latestEvidence=null;lastScreen=null}
     if(data.screen)lastScreen=data.screen
-    if(data.state.runId!==lastExplorer?.state.runId)latestEvidence=null
     if(data.reach?.runId===data.state.runId)latestEvidence=data.reach
     lastUpdate=Date.now()
     lastExplorer={...data,screen:lastScreen}
-    if((mode==='launch'&&(!final||!manual))||(mode==='replay'&&manual))return
+    if(mode==='launch'||(mode==='replay'&&manual))return
     choose('explore')
     const s=data.state,e=s.explore
     show({...s,screen:lastScreen})
@@ -114,7 +117,13 @@ export function observer(show){
   }
   function launch(data){
     if(data.result?.phase==='error'&&mode!=='launch')return
+    const status=data.result?.phase
+    if(outcome&&mode!=='launch'&&proof?.runId===data.state.runId&&status===lastStatus)return
     lastLaunch=Date.now()
+    disconnected=0
+    lastStatus=status
+    release=['finalized','failed','uncertain','error'].includes(status)
+    outcome=null
     choose('launch')
     if(proof?.runId!==data.state.runId)proof=null
     if(data.proof)proof={...data.proof,result:data.result}
@@ -122,48 +131,80 @@ export function observer(show){
     show({...data.state,receipt,screen:data.screen})
     el('export').disabled=!proof
     if(!receipt)set('receipt-note','Awaiting the final result.')
-    const status=data.result?.phase
     final=status==='finalized'
+    el('selector').hidden=!release
+    el('choose-replay').setAttribute('aria-pressed','false')
+    if(release)manual=false
+    const result=(line)=>{outcome=[line,data.result];message(...outcome)}
     if(final){
-      message('Finalized on Solana. '+data.result.mint,data.result)
+      result('Finalized on Solana. '+data.result.mint)
       set('source-state','Finalized')
-      el('selector').hidden=false
-      el('choose-replay').setAttribute('aria-pressed','false')
-      manual=false
-    }
-    else if(status==='submitted')message('Transaction submitted. Waiting for finality.')
-    else if(status==='uncertain')message('Submission attempted. Outcome unconfirmed.')
-    else if(status==='failed')message('The creation transaction failed on Solana. No coin was created.')
-    else if(status==='error'){
-      message('The operator stopped this run before submission.')
-      setTimeout(()=>{if(!final&&Date.now()-lastLaunch>6000){mode=null;manual=false;if(fresh())explore(lastExplorer);else reset()}},8000)
-    }else message('Live from the operator’s computer')
+    }else if(status==='submitted')message('Transaction submitted. Waiting for finality.',data.result)
+    else if(status==='uncertain')result('Submission attempted. Outcome unconfirmed.')
+    else if(status==='failed')result('The creation transaction failed on Solana. No coin was created.')
+    else if(status==='error')result('The operator stopped this run before submission.')
+    else message('Live from the operator’s computer')
+  }
+  function resume(){
+    if(locked())return
+    manual=false
+    if(fresh()){mode=null;explore(lastExplorer)}
+    else if(frames)reset()
+    else {mode=null;void load()}
+  }
+  function lost(topic){
+    if(topic==='launch'&&locked()&&!disconnected)disconnected=Date.now()
   }
   function connect(topic){
     const socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/stream?topic='+topic)
+    let seen=Date.now()
+    // A connection can survive a sleeping laptop without ever delivering a close.
+    const pulse=topic==='explore'?setInterval(()=>{
+      if(Date.now()-seen>30000)socket.close()
+    },5000):null
     socket.onmessage=({data})=>{
+      seen=Date.now()
       const packet=JSON.parse(data)
+      if(packet.offline)lost(topic)
       if(packet.state){
         if(topic==='explore')explore(packet)
         else launch(packet)
       }
     }
-    socket.onclose=()=>{if(!final)setTimeout(()=>connect(topic),3500)}
+    socket.onclose=()=>{
+      if(pulse)clearInterval(pulse)
+      lost(topic)
+      if(topic==='explore'||!final)setTimeout(()=>connect(topic),3500)
+    }
   }
-  el('choose-replay').onclick=()=>{if(mode==='launch'&&!final)return;manual=true;reset();if(final)note.hidden=false;void load()}
+  el('choose-replay').onclick=()=>{
+    if(locked())return
+    manual=true
+    if(!frames)mode=null
+    reset()
+    void load()
+  }
   el('choose-web').onclick=()=>{
-    manual=false
-    if(fresh()){
-      if(final&&mode==='launch')mode=null
-      explore(lastExplorer)
-      if(final)note.hidden=false
-    }else if(!final)message('The live reader is reconnecting. You can still watch the recorded rehearsal.')
+    if(locked())return
+    if(fresh())resume()
+    else{
+      manual=false
+      if(mode==='launch'){if(frames)reset();else resume()}
+      if(!outcome)message('The live reader is reconnecting. You can still watch the recorded rehearsal.')
+    }
   }
   setInterval(()=>{
-    if(mode==='launch'&&!proof&&Date.now()-lastLaunch>30000)message('Waiting for an update from the launch desk.')
+    const age=Date.now()-lastLaunch
+    if(locked()&&((disconnected&&Date.now()-disconnected>8000)||age>100000)){
+      release=true
+      outcome=['Launch feed interrupted. No final result has been confirmed.',proof?.result]
+      resume()
+      message(...outcome)
+    }else if(locked()&&age>30000&&!proof)message('Waiting for an update from the launch desk.')
     if(mode==='explore'&&!fresh()){
-      reset()
-      message('The live reader is reconnecting. Showing the recorded rehearsal.')
+      if(frames)reset()
+      else {mode=null;void load()}
+      if(!outcome)message('The live reader is reconnecting. Showing the recorded rehearsal.')
     }
   },3500)
   void load()

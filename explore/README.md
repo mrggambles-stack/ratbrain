@@ -5,11 +5,13 @@ The pointer comes from the simulated skull. A separate program chooses a target.
 ## What happens
 
 1. The reader starts on [Rat](https://en.wikipedia.org/wiki/Rat). A server-side client fetches the public article. A separate offline Chrome context extracts a few paragraphs and approved links from the page.
-2. The right side of the reader shows up to two links from the actual article. A diagonal arrow marks a suggestion from the reading list. There is always a way to leave the current site. The [catalog](atlas.mjs) contains 884 English Wikipedia URLs and 461 NASA Science URLs, some of which may become unavailable.
+2. The right side of the reader shows up to two links from the actual article. A diagonal arrow marks a suggestion from the reading list. A cross-site suggestion is available while both publishers are reachable. The [catalog](atlas.mjs) contains 884 English Wikipedia URLs and 461 NASA Science URLs, some of which may become unavailable.
 3. A weighted draw chooses a link or another screen of text. The draw uses page depth, previous visits and a simulated appetite. It never reads the meaning of the prose.
 4. Chrome measures the selected control. The software places a three-dimensional cue in the arena. SCAMPER controls the body. Each trial starts from the same pose. The cursor follows the head, with the same [position and hold rules](../computer/control.mjs) as the launch rehearsal.
 5. A full second inside the target is required. A link gets a real Chrome click. A scroll gets up to three wheel events covering 192 CSS pixels. Each event must be trusted and land at the recorded pointer location. The reader updates only after an earned action.
 6. After five simulated seconds without a hold, the target moves within the same control. Three misses return to the next weighted draw. No timer or missed attempt can open a page.
+
+When the host asks us to slow down, the selector skips that publisher unless a cached article can still open. The first choice on local notes leads back to the last readable page, when available. Failed destinations are deprioritized and sit out for 30 simulated minutes while alternatives exist. If there are no usable alternatives the controls stay populated, and the network client still respects the host’s backoff period.
 
 The source URL identifies the original article. The computer panel is a stripped-down reader, with a custom typeface and its own links. It does not present the publisher’s original layout.
 

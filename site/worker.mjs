@@ -8,7 +8,7 @@ export class Broadcast extends DurableObject {
     const browsing=new URL(req.url).searchParams.get('topic')==='explore'
     const pair=new WebSocketPair()
     if(publisher&&this.ctx.getWebSockets('source').length)return new Response('Already connected',{status:409})
-    this.ctx.acceptWebSocket(pair[1],[publisher?'source':'viewer'])
+    this.ctx.acceptWebSocket(pair[1],publisher&&browsing?['source','reader']: [publisher?'source':'viewer'])
     const last=this.latest||(!browsing&&await this.ctx.storage.get('ending'))
     if(!publisher&&last)pair[1].send(last)
     if(publisher)pair[1].send('ready')
@@ -55,7 +55,11 @@ export class Broadcast extends DurableObject {
   webSocketClose(ws){
     ws.close()
     if(this.ctx.getTags(ws).includes('viewer')&&!this.ctx.getWebSockets('viewer').some(other=>other!==ws&&other.readyState===1)){
-      for(const source of this.ctx.getWebSockets('source'))source.send('idle')
+      // A launch publisher is waiting for the storage acknowledgement only.
+      for(const source of this.ctx.getWebSockets('reader')){
+        this.latest=null
+        source.send('idle')
+      }
     }
     if(this.ctx.getTags(ws).includes('source')){
       this.latest=null
